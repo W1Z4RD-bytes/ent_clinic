@@ -13,6 +13,7 @@ const settingsSchema = new mongoose.Schema(
     mapEmbedUrl: String,
     mapLinkUrl: String, // opens Google Maps for directions
     phone: String,
+    altPhone: String, // second number, shown after the main one
     whatsapp: String, // international format without "+", e.g. 263771234567
     email: String,
     hours: [{ days: String, time: String }],

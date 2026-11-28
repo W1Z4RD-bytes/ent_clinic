@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useSettings } from '../SettingsContext.jsx';
+import { telHref } from '../tel.js';
 
 export default function Footer() {
   const s = useSettings();
@@ -15,7 +16,7 @@ export default function Footer() {
           <p>{[s.address, s.city, s.country].filter(Boolean).join(', ')}</p>
           {s.landmark && <p>{s.landmark}</p>}
           {s.mapLinkUrl && <p><a href={s.mapLinkUrl} target="_blank" rel="noreferrer">Get directions</a></p>}
-          {s.phone && <p>Phone: <a href={`tel:${s.phone}`}>{s.phone}</a></p>}
+          {s.phone && <p>Phone: <a href={telHref(s.phone)}>{s.phone}</a>{s.altPhone && <> / <a href={telHref(s.altPhone)}>{s.altPhone}</a></>}</p>}
           {s.email && <p>Email: <a href={`mailto:${s.email}`}>{s.email}</a></p>}
         </div>
         <div>

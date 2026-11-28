@@ -3,6 +3,7 @@ import { api, usePageTitle } from '../api.js';
 import { useSettings } from '../SettingsContext.jsx';
 import PageHero from '../components/PageHero.jsx';
 import FormField from '../components/FormField.jsx';
+import { telHref } from '../tel.js';
 
 export default function Referral() {
   usePageTitle('Refer a patient');
@@ -65,7 +66,7 @@ export default function Referral() {
           <aside className="card sticky">
             <h3>Urgent referrals</h3>
             <p>For urgent cases, please also phone us so we can see your patient as soon as possible.</p>
-            {s.phone && <a className="btn btn-primary block" href={`tel:${s.phone}`}>Call {s.phone}</a>}
+            {s.phone && <a className="btn btn-primary block" href={telHref(s.phone)}>Call {s.phone}</a>}
             <h3 className="mt">We see patients for</h3>
             <ul className="check-list">
               <li>Ear, hearing and balance problems</li>

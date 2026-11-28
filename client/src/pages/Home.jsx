@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useApi, usePageTitle } from '../api.js';
 import { useSettings } from '../SettingsContext.jsx';
+import { telHref } from '../tel.js';
 
 const areas = [
   { key: 'Ear', title: 'Ear', text: 'Hearing loss, ear infections, tinnitus and dizziness.', icon: '👂' },
@@ -47,7 +48,7 @@ export default function Home() {
             <p>{[s.address, s.city].filter(Boolean).join(', ')}</p>
             {s.landmark && <p className="landmark">{s.landmark}</p>}
             {(s.hours || []).slice(0, 2).map((h) => <p key={h.days}><strong>{h.days}</strong><br />{h.time}</p>)}
-            {s.phone && <a className="btn btn-primary" href={`tel:${s.phone}`}>Call {s.phone}</a>}
+            {s.phone && <a className="btn btn-primary" href={telHref(s.phone)}>Call {s.phone}</a>}
             {s.mapLinkUrl && <a className="btn btn-ghost block" href={s.mapLinkUrl} target="_blank" rel="noreferrer">Get directions</a>}
           </div>
         </div>

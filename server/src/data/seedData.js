@@ -10,9 +10,10 @@ export const settings = {
   country: 'Zimbabwe',
   mapEmbedUrl: 'https://www.google.com/maps?q=31+Lincoln+Road,+Avondale,+Harare,+Zimbabwe&output=embed',
   mapLinkUrl: 'https://www.google.com/maps/search/?api=1&query=31+Lincoln+Road,+Avondale,+Harare,+Zimbabwe',
-  phone: '[+263 00 000 0000]',
-  whatsapp: '',
-  email: '[info@yourclinic.co.zw]',
+  phone: '078 665 7292',
+  altPhone: '078 826 0560',
+  whatsapp: '263786657292', // main WhatsApp line (both numbers are on WhatsApp)
+  email: 'entsurgery@medicineinc.co.zw',
   hours: [
     { days: 'Monday to Friday', time: '08:00 to 17:00' },
     { days: 'Saturday', time: '08:00 to 12:00' },
@@ -87,9 +88,9 @@ export const services = [
 
 export const team = [
   { order: 1, name: 'Dr Memory Bara', role: 'ENT, Head & Neck Surgeon',
-    qualifications: '[Qualifications, e.g. MBChB, MMed (ORL)]', interests: ['[Special interest 1]', '[Special interest 2]'],
+    qualifications: 'MBChB (UZ), FCORL (SA)', interests: ['[Special interest 1]', '[Special interest 2]'],
     bio: 'Dr Memory Bara is an ENT, Head and Neck Surgeon caring for adults and children in Harare. [Add training, years of experience, special interests and what patients can expect.]', photoUrl: '' },
-  { order: 2, name: '[Full Name]', role: 'Practice Manager',
+  { order: 2, name: 'Takudzwa [Surname]', role: 'Practice Manager',
     qualifications: '', interests: [],
     bio: '[Helps with bookings, medical aid queries and accounts.]', photoUrl: '' },
 ];
