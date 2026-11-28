@@ -46,7 +46,7 @@ export default function Contact() {
               {s.landmark && <p className="landmark">{s.landmark}</p>}
               {s.mapLinkUrl && <p><a href={s.mapLinkUrl} target="_blank" rel="noreferrer">Get directions in Google Maps →</a></p>}
               {s.phone && <p><strong>Phone:</strong> <a href={telHref(s.phone)}>{s.phone}</a>{s.altPhone && <> or <a href={telHref(s.altPhone)}>{s.altPhone}</a></>}</p>}
-              {s.bookingsContact && s.phone && <p className="landmark">For bookings, speak to {s.bookingsContact} on <a href={telHref(s.phone)}>{s.phone}</a>.</p>}
+              {s.bookingsContact && s.phone && <p className="landmark">For bookings, speak to {s.bookingsContact}, on <a href={telHref(s.phone)}>{s.phone}</a>.</p>}
               {s.whatsapp && <p><strong>WhatsApp:</strong> <a href={`https://wa.me/${s.whatsapp}`} target="_blank" rel="noreferrer">Chat with us on {s.phone}</a></p>}
               {s.email && <p><strong>Email:</strong> <a href={`mailto:${s.email}`}>{s.email}</a></p>}
               <h3>Opening hours</h3>
