@@ -42,6 +42,8 @@ export default function Contact() {
             <div className="card contact-card">
               <h2>Visit us</h2>
               <p>{[s.address, s.city, s.country].filter(Boolean).join(', ')}</p>
+              {s.landmark && <p className="landmark">{s.landmark}</p>}
+              {s.mapLinkUrl && <p><a href={s.mapLinkUrl} target="_blank" rel="noreferrer">Get directions in Google Maps →</a></p>}
               {s.phone && <p><strong>Phone:</strong> <a href={`tel:${s.phone}`}>{s.phone}</a></p>}
               {s.whatsapp && <p><strong>WhatsApp:</strong> <a href={`https://wa.me/${s.whatsapp}`} target="_blank" rel="noreferrer">Chat with us</a></p>}
               {s.email && <p><strong>Email:</strong> <a href={`mailto:${s.email}`}>{s.email}</a></p>}

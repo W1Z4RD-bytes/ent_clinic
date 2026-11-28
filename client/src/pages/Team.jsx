@@ -8,7 +8,7 @@ export default function Team() {
   return (
     <>
       <PageHero eyebrow="About us" title="Meet our team">
-        Specialist surgeons and a friendly practice team, focused on clear advice and careful treatment.
+        Dr Memory Bara and a friendly practice team, focused on clear advice and careful treatment.
       </PageHero>
       <section className="section">
         <div className="container">

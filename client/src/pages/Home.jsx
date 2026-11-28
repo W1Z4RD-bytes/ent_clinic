@@ -45,8 +45,10 @@ export default function Home() {
           <div className="hero-card">
             <h3>Visit us</h3>
             <p>{[s.address, s.city].filter(Boolean).join(', ')}</p>
+            {s.landmark && <p className="landmark">{s.landmark}</p>}
             {(s.hours || []).slice(0, 2).map((h) => <p key={h.days}><strong>{h.days}</strong><br />{h.time}</p>)}
             {s.phone && <a className="btn btn-primary" href={`tel:${s.phone}`}>Call {s.phone}</a>}
+            {s.mapLinkUrl && <a className="btn btn-ghost block" href={s.mapLinkUrl} target="_blank" rel="noreferrer">Get directions</a>}
           </div>
         </div>
       </section>
@@ -87,7 +89,24 @@ export default function Home() {
         </div>
       </section>
 
-      {surgeons.length > 0 && (
+      {surgeons.length === 1 && (
+        <section className="section">
+          <div className="container">
+            <div className="card featured-surgeon">
+              <div className="avatar lg">{surgeons[0].photoUrl ? <img src={surgeons[0].photoUrl} alt={surgeons[0].name} /> : <span>{initials(surgeons[0].name)}</span>}</div>
+              <div>
+                <p className="eyebrow">Your surgeon</p>
+                <h2>{surgeons[0].name}</h2>
+                <p className="role">{surgeons[0].role}</p>
+                {surgeons[0].bio && <p>{surgeons[0].bio}</p>}
+                <Link to="/team" className="btn btn-ghost">More about Dr Bara</Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {surgeons.length > 1 && (
         <section className="section">
           <div className="container">
             <div className="section-head">
@@ -113,7 +132,7 @@ export default function Home() {
           <div className="container">
             <div className="section-head">
               <p className="eyebrow">Health advice</p>
-              <h2>From our specialists</h2>
+              <h2>Advice from Dr Bara</h2>
             </div>
             <div className="grid articles">
               {articles.slice(0, 3).map((a) => (

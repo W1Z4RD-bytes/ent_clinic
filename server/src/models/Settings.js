@@ -7,9 +7,11 @@ const settingsSchema = new mongoose.Schema(
     clinicName: { type: String, default: 'The ENT Head & Neck Clinic' },
     tagline: String,
     address: String,
+    landmark: String, // e.g. "Opposite Twin Rivers School"
     city: String,
     country: String,
     mapEmbedUrl: String,
+    mapLinkUrl: String, // opens Google Maps for directions
     phone: String,
     whatsapp: String, // international format without "+", e.g. 263771234567
     email: String,

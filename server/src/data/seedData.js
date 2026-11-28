@@ -3,11 +3,13 @@
 
 export const settings = {
   clinicName: 'The ENT Head & Neck Clinic',
-  tagline: 'Specialist care for ear, nose, throat, head and neck conditions, for adults and children.',
-  address: '[Street address]',
-  city: '[City]',
+  tagline: 'Dr Memory Bara offers specialist care for ear, nose, throat, head and neck conditions, for adults and children.',
+  address: '31 Lincoln Road, Avondale',
+  landmark: 'Opposite Twin Rivers School',
+  city: 'Harare',
   country: 'Zimbabwe',
-  mapEmbedUrl: '',
+  mapEmbedUrl: 'https://www.google.com/maps?q=31+Lincoln+Road,+Avondale,+Harare,+Zimbabwe&output=embed',
+  mapLinkUrl: 'https://www.google.com/maps/search/?api=1&query=31+Lincoln+Road,+Avondale,+Harare,+Zimbabwe',
   phone: '[+263 00 000 0000]',
   whatsapp: '',
   email: '[info@yourclinic.co.zw]',
@@ -84,13 +86,10 @@ export const services = [
 ];
 
 export const team = [
-  { order: 1, name: '[Dr Full Name]', role: 'ENT, Head & Neck Surgeon',
-    qualifications: '[MBChB, MMed (ORL), FCORL]', interests: ['[Special interest 1]', '[Special interest 2]'],
-    bio: '[A short bio: training, years of experience, special interests and what patients can expect.]', photoUrl: '' },
-  { order: 2, name: '[Dr Full Name]', role: 'ENT Surgeon',
-    qualifications: '[Qualifications]', interests: ['[Special interest]'],
-    bio: '[A short bio.]', photoUrl: '' },
-  { order: 3, name: '[Full Name]', role: 'Practice Manager',
+  { order: 1, name: 'Dr Memory Bara', role: 'ENT, Head & Neck Surgeon',
+    qualifications: '[Qualifications, e.g. MBChB, MMed (ORL)]', interests: ['[Special interest 1]', '[Special interest 2]'],
+    bio: 'Dr Memory Bara is an ENT, Head and Neck Surgeon caring for adults and children in Harare. [Add training, years of experience, special interests and what patients can expect.]', photoUrl: '' },
+  { order: 2, name: '[Full Name]', role: 'Practice Manager',
     qualifications: '', interests: [],
     bio: '[Helps with bookings, medical aid queries and accounts.]', photoUrl: '' },
 ];

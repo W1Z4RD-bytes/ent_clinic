@@ -13,6 +13,8 @@ export default function Footer() {
         <div>
           <h4>Visit us</h4>
           <p>{[s.address, s.city, s.country].filter(Boolean).join(', ')}</p>
+          {s.landmark && <p>{s.landmark}</p>}
+          {s.mapLinkUrl && <p><a href={s.mapLinkUrl} target="_blank" rel="noreferrer">Get directions</a></p>}
           {s.phone && <p>Phone: <a href={`tel:${s.phone}`}>{s.phone}</a></p>}
           {s.email && <p>Email: <a href={`mailto:${s.email}`}>{s.email}</a></p>}
         </div>
