@@ -1,6 +1,7 @@
 import { useApi, usePageTitle } from '../api.js';
 import PageHero from '../components/PageHero.jsx';
 import { initials } from './Home.jsx';
+import { telHref } from '../tel.js';
 
 export default function Team() {
   usePageTitle('Our team');
@@ -22,6 +23,7 @@ export default function Team() {
                   <p className="role">{m.role}</p>
                   {m.qualifications && <p className="muted">{m.qualifications}</p>}
                   {m.bio && <p>{m.bio}</p>}
+                  {m.phone && <p><strong>Direct line:</strong> <a href={telHref(m.phone)}>{m.phone}</a></p>}
                   {m.interests?.length > 0 && (
                     <div className="tags">{m.interests.map((i) => <span key={i} className="tag">{i}</span>)}</div>
                   )}

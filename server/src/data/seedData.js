@@ -90,9 +90,9 @@ export const team = [
   { order: 1, name: 'Dr Memory Bara', role: 'ENT, Head & Neck Surgeon',
     qualifications: 'MBChB (UZ), FCORL (SA)', interests: ['[Special interest 1]', '[Special interest 2]'],
     bio: 'Dr Memory Bara is an ENT, Head and Neck Surgeon caring for adults and children in Harare. [Add training, years of experience, special interests and what patients can expect.]', photoUrl: '' },
-  { order: 2, name: 'Takudzwa [Surname]', role: 'Practice Manager',
+  { order: 2, name: 'Takudzwa Mbereko', role: 'Practice Manager', phone: '077 671 1892',
     qualifications: '', interests: [],
-    bio: '[Helps with bookings, medical aid queries and accounts.]', photoUrl: '' },
+    bio: 'Takudzwa manages the practice and is happy to help with bookings, medical aid queries and accounts.', photoUrl: '' },
 ];
 
 export const articles = [
