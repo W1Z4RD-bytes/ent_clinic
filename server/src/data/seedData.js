@@ -14,6 +14,7 @@ export const settings = {
   altPhone: '078 826 0560',
   whatsapp: '263786657292', // main WhatsApp line (both numbers are on WhatsApp)
   email: 'entsurgery@medicineinc.co.zw',
+  bookingsContact: 'Mutsa Guta, our receptionist',
   hours: [
     { days: 'Monday to Friday', time: '08:00 to 17:00' },
     { days: 'Saturday', time: '08:00 to 12:00' },
@@ -92,7 +93,10 @@ export const team = [
     bio: 'Dr Memory Bara is an ENT, Head and Neck Surgeon caring for adults and children in Harare. [Add training, years of experience, special interests and what patients can expect.]', photoUrl: '' },
   { order: 2, name: 'Takudzwa Mbereko', role: 'Practice Manager', phone: '077 671 1892',
     qualifications: '', interests: [],
-    bio: 'Takudzwa manages the practice and is happy to help with bookings, medical aid queries and accounts.', photoUrl: '' },
+    bio: 'Takudzwa manages the practice and is happy to help with medical aid queries and accounts.', photoUrl: '' },
+  { order: 3, name: 'Mutsa Guta', role: 'Receptionist', phone: '078 665 7292',
+    qualifications: '', interests: [],
+    bio: 'Mutsa looks after bookings and will help you find a convenient appointment time.', photoUrl: '' },
 ];
 
 export const articles = [

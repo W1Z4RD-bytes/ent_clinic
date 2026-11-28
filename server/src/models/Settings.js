@@ -16,6 +16,7 @@ const settingsSchema = new mongoose.Schema(
     altPhone: String, // second number, shown after the main one
     whatsapp: String, // international format without "+", e.g. 263771234567
     email: String,
+    bookingsContact: String, // who answers booking calls, e.g. "Mutsa Guta, our receptionist"
     hours: [{ days: String, time: String }],
     emergencyNote: String,
     medicalAids: [String],
