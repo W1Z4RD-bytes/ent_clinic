@@ -58,7 +58,12 @@ export default function Contact() {
             <div className="map">
               {s.mapEmbedUrl
                 ? <iframe title="Map" src={s.mapEmbedUrl} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
-                : <div className="map-placeholder">Map will appear here once the clinic address is added.</div>}
+                : <div className="map-placeholder">
+                    <div>
+                      <p><strong>{[s.address, s.city].filter(Boolean).join(', ')}</strong>{s.landmark && <><br />{s.landmark}</>}</p>
+                      {s.mapLinkUrl && <a className="btn btn-primary" href={s.mapLinkUrl} target="_blank" rel="noreferrer">Open in Google Maps</a>}
+                    </div>
+                  </div>}
             </div>
           </div>
 

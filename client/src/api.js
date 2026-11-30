@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
+import { demoApi } from './demoApi.js';
+
+export const IS_DEMO = import.meta.env.VITE_DEMO === 'true';
 
 const BASE = import.meta.env.VITE_API_URL || '';
 
 export async function api(path, options = {}) {
+  if (IS_DEMO) return demoApi(path, options);
   const res = await fetch(`${BASE}/api${path}`, {
     headers: { 'Content-Type': 'application/json' },
     ...options,

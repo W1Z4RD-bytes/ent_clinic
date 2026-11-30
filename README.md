@@ -19,6 +19,10 @@ npm run dev:server                    # API on http://localhost:5000
 npm run dev:client                    # website on http://localhost:5173
 ```
 
+## Clickable preview (no server needed)
+
+`npm run build:demo --prefix client` builds the site into `client/dist-demo` using the placeholder content, with forms that don't send. Useful for showing the design to others.
+
 ## Where to change things
 
 | What | Where |
