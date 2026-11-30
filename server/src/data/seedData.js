@@ -91,7 +91,7 @@ export const team = [
   { order: 1, name: 'Dr Memory Bara', role: 'ENT, Head & Neck Surgeon',
     qualifications: 'MBChB (UZ), FCORL (SA)', interests: [], // clinical focus areas, e.g. 'Paediatric ENT', 'Thyroid surgery'
     bio: 'Dr Memory Bara is an ENT, Head and Neck Surgeon caring for adults and children in Harare. She qualified in medicine at the University of Zimbabwe and is a Fellow of the College of Otorhinolaryngologists of South Africa. Dr Bara is a surgical consultant at Parirenyatwa Group of Hospitals and a past President of the Zimbabwe Society of Otolaryngologists (ZiSOL). She is passionate about helping wherever she can in medicine, and outside the clinic she enjoys cooking and spending time with her family.', photoUrl: '/images/dr-memory-bara.jpg' },
-  { order: 2, name: 'Takudzwa Mbereko', role: 'Practice Manager', phone: '077 671 1892',
+  { order: 2, name: 'Takudzwa Mbereko', role: 'Practice Manager',
     qualifications: '', interests: [],
     bio: 'Takudzwa manages the practice and is happy to help with medical aid queries and accounts.', photoUrl: '' },
   { order: 3, name: 'Mutsa Guta', role: 'Receptionist', phone: '078 665 7292',
