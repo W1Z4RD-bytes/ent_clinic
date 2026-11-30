@@ -28,7 +28,8 @@ npm run dev:client                    # website on http://localhost:5173
 | Team bios and photos | `TeamMember` collection |
 | Articles, guides and FAQs | `Article` collection (`type`: article, guide or faq) |
 | Colours and fonts | top of `client/src/styles.css` |
-| Logo | put `logo.png` in `client/public/` and swap it in `client/src/components/Header.jsx` |
+| Logo | replace the placeholder `client/public/logo.svg` (and `favicon.svg`) with the real logo; if it's a PNG, update the `src` in `client/src/components/Header.jsx` |
+| Team photos | put images in `client/public/images/` and set `photoUrl` to e.g. `/images/name.jpg` |
 
 Text in `[square brackets]` is placeholder content that needs real details. Medical text is general patient information and should be reviewed by a surgeon before launch.
 
