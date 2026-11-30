@@ -17,7 +17,7 @@ export const settings = {
   bookingsContact: 'Mutsa Guta, our receptionist',
   hours: [
     { days: 'Monday to Friday', time: '08:00 to 17:00' },
-    { days: 'Saturday', time: '08:00 to 12:00' },
+    { days: 'Saturday', time: 'Emergencies only' },
     { days: 'Sunday and public holidays', time: 'Closed' },
   ],
   emergencyNote: 'For emergencies such as severe bleeding or difficulty breathing, go to your nearest emergency department.',
