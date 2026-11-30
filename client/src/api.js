@@ -8,8 +8,8 @@ const BASE = import.meta.env.VITE_API_URL || '';
 export async function api(path, options = {}) {
   if (IS_DEMO) return demoApi(path, options);
   const res = await fetch(`${BASE}/api${path}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...options,
+    headers: { 'Content-Type': 'application/json', ...options.headers },
   });
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) throw new Error(data?.error || 'Request failed');

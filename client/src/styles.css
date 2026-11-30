@@ -190,3 +190,23 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-co
 .featured-surgeon { display: grid; grid-template-columns: 140px 1fr; gap: 2rem; align-items: center; max-width: 880px; margin: 0 auto; border-left: 4px solid var(--sand); }
 .featured-surgeon .role { color: var(--accent-ink); font-weight: 600; }
 @media (max-width: 640px) { .featured-surgeon { grid-template-columns: 1fr; } }
+
+/* Staff page */
+.admin-login { max-width: 440px; margin: 0 auto; }
+.admin-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.admin-actions { display: flex; gap: 0.5rem; }
+.filters .spacer { flex: 1; }
+.count { background: var(--sand); color: var(--ink); border-radius: 999px; padding: 0 0.5rem; font-size: 0.8rem; margin-left: 0.35rem; }
+.chip.active .count { background: #fff; color: var(--primary); }
+.admin-list { display: grid; gap: 1rem; }
+.admin-item { border-left: 4px solid var(--line); }
+.admin-item.status-new { border-left-color: var(--primary); }
+.admin-item.status-contacted { border-left-color: var(--accent); }
+.admin-item-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.admin-item-head h3 { margin: 0; }
+.admin-item select { font: inherit; padding: 0.4rem 0.6rem; border-radius: 8px; border: 1px solid #c9d4da; }
+.admin-item dl { display: grid; grid-template-columns: 130px 1fr; gap: 0.35rem 1rem; margin: 0.5rem 0 0; }
+.admin-item dt { color: var(--muted); }
+.admin-item dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.admin-item .urgent { color: #b03a2e; font-weight: 700; text-transform: uppercase; }
+@media (max-width: 560px) { .admin-item dl { grid-template-columns: 1fr; } .admin-item dt { margin-top: 0.4rem; } }

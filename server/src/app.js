@@ -1,22 +1,45 @@
 import express from 'express';
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import helmet from 'helmet';
 import contentRoutes from './routes/content.js';
 import requestRoutes from './routes/requests.js';
+import requireAdmin from './middleware/requireAdmin.js';
 
 export function createApp() {
   const app = express();
   const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((s) => s.trim());
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          'style-src': ["'self'", 'https://fonts.googleapis.com', "'unsafe-inline'"],
+          'font-src': ["'self'", 'https://fonts.gstatic.com'],
+          'frame-src': ['https://www.google.com', 'https://maps.google.com'],
+          'img-src': ["'self'", 'data:'],
+        },
+      },
+    })
+  );
   app.use(cors({ origin: origins }));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
+  app.get('/api/admin/check', requireAdmin, (req, res) => res.json({ ok: true }));
   app.use('/api', contentRoutes);
   app.use('/api', requestRoutes);
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+
+  // In production, the same server also serves the built React site (client/dist)
+  const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
+  if (fs.existsSync(clientDist)) {
+    app.use(express.static(clientDist, { maxAge: '7d', index: false }));
+    app.get('*', (req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+  }
 
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {

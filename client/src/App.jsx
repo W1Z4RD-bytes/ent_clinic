@@ -13,6 +13,7 @@ import Article from './pages/Article.jsx';
 import Contact from './pages/Contact.jsx';
 import Referral from './pages/Referral.jsx';
 import NotFound from './pages/NotFound.jsx';
+import Admin from './pages/Admin.jsx';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="/patient-info/:slug" element={<Article />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/referrals" element={<Referral />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

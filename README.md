@@ -50,6 +50,10 @@ Admin (send header `x-admin-key: <ADMIN_KEY>`):
 - `GET /api/appointments`, `GET /api/referrals`, `PATCH .../:id` with `{ "status": "contacted" }`
 - `PUT /api/settings`, and `POST/PUT/DELETE` on `/api/services`, `/api/team`, `/api/articles`
 
-## Production
+## Going live
 
-Build the client with `npm run build` and host `client/dist` (e.g. Netlify, Vercel). Host the server on any Node host (e.g. Render, Railway) with `MONGODB_URI`, `ADMIN_KEY` and `CLIENT_ORIGIN` set. If the API is on a different domain, set `VITE_API_URL` in `client/.env` before building.
+See [docs/GO-LIVE.md](docs/GO-LIVE.md): MongoDB Atlas + one Render service (`render.yaml`). The Express server serves the built React site, so there's one address and no CORS setup.
+
+## Staff page
+
+`/admin` lists booking requests and referrals (password = `ADMIN_KEY`). New requests are also emailed to `NOTIFY_EMAIL` when the `SMTP_*` settings are filled in.

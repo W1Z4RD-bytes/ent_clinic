@@ -1,0 +1,32 @@
+# Render setup: one web service runs the API and serves the website.
+# In Render: New > Blueprint > pick this repository. Then fill in the secret values it asks for.
+services:
+  - type: web
+    name: ent-clinic
+    runtime: node
+    plan: starter
+    region: frankfurt
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGODB_URI
+        sync: false
+      - key: ADMIN_KEY
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: NOTIFY_EMAIL
+        value: entsurgery@medicineinc.co.zw
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import AppointmentRequest from '../models/AppointmentRequest.js';
 import Referral from '../models/Referral.js';
 import requireAdmin from '../middleware/requireAdmin.js';
+import { notifyClinic } from '../lib/notify.js';
 
 const router = Router();
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -12,6 +13,10 @@ router.post('/appointments', wrap(async (req, res) => {
   const data = pick(req.body, ['name', 'phone', 'email', 'preferredDate', 'reason', 'medicalAid']);
   const doc = await AppointmentRequest.create(data);
   res.status(201).json({ ok: true, id: doc._id });
+  notifyClinic(`New appointment request: ${doc.name}`, {
+    Name: doc.name, Phone: doc.phone, Email: doc.email, 'Preferred date': doc.preferredDate,
+    'Medical aid': doc.medicalAid, Reason: doc.reason,
+  });
 }));
 
 // Public: doctors send a referral
@@ -19,6 +24,10 @@ router.post('/referrals', wrap(async (req, res) => {
   const data = pick(req.body, ['doctorName', 'practice', 'doctorPhone', 'doctorEmail', 'patientName', 'patientPhone', 'urgency', 'clinicalNotes']);
   const doc = await Referral.create(data);
   res.status(201).json({ ok: true, id: doc._id });
+  notifyClinic(`${doc.urgency === 'urgent' ? 'URGENT ' : ''}New referral from ${doc.doctorName}`, {
+    'Referring doctor': doc.doctorName, Practice: doc.practice, 'Doctor phone': doc.doctorPhone, 'Doctor email': doc.doctorEmail,
+    Patient: doc.patientName, 'Patient phone': doc.patientPhone, Urgency: doc.urgency, 'Clinical notes': doc.clinicalNotes,
+  });
 }));
 
 // Admin: view and update requests
