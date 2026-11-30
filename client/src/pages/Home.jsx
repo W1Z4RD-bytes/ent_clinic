@@ -39,7 +39,7 @@ export default function Home() {
             </div>
             <ul className="hero-points">
               <li>Adults and children</li>
-              <li>Medical aids accepted</li>
+              <li>All medical aids accepted</li>
               <li>GP referrals welcome</li>
             </ul>
           </div>

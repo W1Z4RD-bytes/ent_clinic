@@ -21,7 +21,7 @@ export const settings = {
     { days: 'Sunday and public holidays', time: 'Closed' },
   ],
   emergencyNote: 'For emergencies such as severe bleeding or difficulty breathing, go to your nearest emergency department.',
-  medicalAids: ['[Medical aid 1]', '[Medical aid 2]', '[Medical aid 3]'],
+  medicalAids: ['All medical aids accepted'],
   hospitals: ['[Hospital 1]', '[Hospital 2]'],
   movingNotice: '',
   social: {},
@@ -90,7 +90,7 @@ export const services = [
 export const team = [
   { order: 1, name: 'Dr Memory Bara', role: 'ENT, Head & Neck Surgeon',
     qualifications: 'MBChB (UZ), FCORL (SA)', interests: ['[Special interest 1]', '[Special interest 2]'],
-    bio: 'Dr Memory Bara is an ENT, Head and Neck Surgeon caring for adults and children in Harare. [Add training, years of experience, special interests and what patients can expect.]', photoUrl: '' },
+    bio: 'Dr Memory Bara is an ENT, Head and Neck Surgeon caring for adults and children in Harare. She qualified in medicine at the University of Zimbabwe and is a Fellow of the College of Otorhinolaryngologists of South Africa. Dr Bara is a surgical consultant at Parirenyatwa Group of Hospitals and a past President of the Zimbabwe Society of Otolaryngologists (ZiSOL).', photoUrl: '' },
   { order: 2, name: 'Takudzwa Mbereko', role: 'Practice Manager', phone: '077 671 1892',
     qualifications: '', interests: [],
     bio: 'Takudzwa manages the practice and is happy to help with medical aid queries and accounts.', photoUrl: '' },
@@ -119,5 +119,5 @@ export const articles = [
   { slug: 'faq-children', type: 'faq', title: 'Do you see children?',
     body: 'Yes. We see babies, children and teenagers for all common ENT problems, including hearing tests, ear infections and tonsil problems.' },
   { slug: 'faq-medical-aid', type: 'faq', title: 'Which medical aids do you accept?',
-    body: 'We work with most major medical aids. Please contact us to confirm your plan before your visit.' },
+    body: 'We accept all medical aids. If you are unsure what your plan covers, please check with your medical aid before your visit.' },
 ];
