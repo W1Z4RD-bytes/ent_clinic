@@ -22,7 +22,7 @@ export const settings = {
   ],
   emergencyNote: 'For emergencies such as severe bleeding or difficulty breathing, go to your nearest emergency department.',
   medicalAids: ['All medical aids accepted'],
-  hospitals: ['[Hospital 1]', '[Hospital 2]'],
+  hospitals: ['HEENT Institute', 'Avenues Clinic', 'West End Hospital'],
   movingNotice: '',
   social: {},
 };
