@@ -20,8 +20,7 @@ export default function Header() {
       {settings.movingNotice && <div className="notice-bar">{settings.movingNotice}</div>}
       <div className="container header-inner">
         <Link to="/" className="brand" onClick={() => setOpen(false)}>
-          {/* Placeholder logo: replace client/public/logo.svg with the real logo */}
-          <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="brand-logo" width="44" height="44" />
+          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" className="brand-logo" width="48" height="48" />
           <span className="brand-text">
             <strong>The ENT Head &amp; Neck Clinic</strong>
             <small>Ear · Nose · Throat · Head &amp; Neck Surgery</small>
