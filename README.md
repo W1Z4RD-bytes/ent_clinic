@@ -46,8 +46,13 @@ Public:
 - `POST /api/appointments`: appointment requests from the Contact page
 - `POST /api/referrals`: referrals from the For doctors page
 
-Admin (send header `x-admin-key: <ADMIN_KEY>`):
-- `GET /api/appointments`, `GET /api/referrals`, `PATCH .../:id` with `{ "status": "contacted" }`
+Staff sign-in (send header `Authorization: Bearer <token>` from login):
+- `GET /api/auth/status` (is first-time setup needed?), `POST /api/auth/setup` (first manager, needs `setupKey` = `ADMIN_KEY`)
+- `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/password`
+- Any staff role: `GET /api/appointments`, `GET /api/referrals`, `PATCH .../:id` with `{ "status": "contacted" }`
+- Manager only: `GET/POST /api/users`, `PATCH /api/users/:id` (name, role, `active`, temporary `password`)
+
+Content editing (a signed-in manager, or header `x-admin-key: <ADMIN_KEY>` for scripts):
 - `PUT /api/settings`, and `POST/PUT/DELETE` on `/api/services`, `/api/team`, `/api/articles`
 
 ## Going live
@@ -56,4 +61,18 @@ See [docs/GO-LIVE.md](docs/GO-LIVE.md): MongoDB Atlas + one Render service (`ren
 
 ## Staff page
 
-`/admin` lists booking requests and referrals (password = `ADMIN_KEY`). New requests are also emailed to `NOTIFY_EMAIL` when the `SMTP_*` settings are filled in.
+`/admin` is the staff page. Each staff member has their own account with a role:
+
+| Role | Can do |
+|---|---|
+| Manager | Everything, including managing staff accounts and editing site content |
+| Receptionist | Website booking requests and referrals (patient register and payments coming next) |
+| Doctor | Website booking requests and referrals (patients, surgeries and reports coming next) |
+
+The roles are defined in `server/src/lib/permissions.js`.
+
+**First time:** open `/admin`. With no accounts yet it asks for the setup key (`ADMIN_KEY`) and creates the first manager. After that the setup key only works for content scripts.
+
+Managers add staff under **Staff accounts** with a temporary password; staff choose their own the first time they sign in. Accounts are switched off rather than deleted, so records keep showing who entered them. Sign-in lasts 12 hours or until the browser tab is closed, and repeated wrong passwords are blocked for 15 minutes.
+
+New requests are also emailed to `NOTIFY_EMAIL` when the `SMTP_*` settings are filled in.

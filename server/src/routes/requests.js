@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import AppointmentRequest from '../models/AppointmentRequest.js';
 import Referral from '../models/Referral.js';
-import requireAdmin from '../middleware/requireAdmin.js';
+import { requireStaff } from '../middleware/auth.js';
 import { notifyClinic } from '../lib/notify.js';
 
 const router = Router();
@@ -30,17 +30,18 @@ router.post('/referrals', wrap(async (req, res) => {
   });
 }));
 
-// Admin: view and update requests
-router.get('/appointments', requireAdmin, wrap(async (req, res) => {
+// Staff: view and update requests
+const staff = requireStaff('requests.view');
+router.get('/appointments', staff, wrap(async (req, res) => {
   res.json(await AppointmentRequest.find().sort({ createdAt: -1 }).lean());
 }));
-router.get('/referrals', requireAdmin, wrap(async (req, res) => {
+router.get('/referrals', staff, wrap(async (req, res) => {
   res.json(await Referral.find().sort({ createdAt: -1 }).lean());
 }));
-router.patch('/appointments/:id', requireAdmin, wrap(async (req, res) => {
+router.patch('/appointments/:id', staff, wrap(async (req, res) => {
   res.json(await AppointmentRequest.findByIdAndUpdate(req.params.id, pick(req.body, ['status']), { new: true, runValidators: true }));
 }));
-router.patch('/referrals/:id', requireAdmin, wrap(async (req, res) => {
+router.patch('/referrals/:id', staff, wrap(async (req, res) => {
   res.json(await Referral.findByIdAndUpdate(req.params.id, pick(req.body, ['status']), { new: true, runValidators: true }));
 }));
 

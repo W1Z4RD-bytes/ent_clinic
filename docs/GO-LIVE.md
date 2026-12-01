@@ -31,8 +31,10 @@ SMTP host, port (usually 587), username and password. If that's not possible, a 
 ## 4. Staff page
 
 - Go to `/admin` on the site (e.g. `ent-clinic.onrender.com/admin`).
-- The password is the `ADMIN_KEY` value in Render → your service → **Environment** (Render generated it). Share it only with staff.
-- Each request can be marked New → Contacted → Booked → Closed.
+- The first time, it asks for the **setup key**. That's the `ADMIN_KEY` value in Render → your service → **Environment** (Render generated it). Use it to create the first manager account with your own username and password.
+- Then go to **Staff accounts** and add each receptionist and doctor with a temporary password. They pick their own password when they first sign in.
+- Keep the setup key private. After the first manager exists, it can't be used to sign in to the staff page.
+- Each website request can be marked New → Contacted → Booked → Closed.
 
 ## 5. Your domain
 

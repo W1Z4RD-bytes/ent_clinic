@@ -210,3 +210,14 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-co
 .admin-item dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .admin-item .urgent { color: #b03a2e; font-weight: 700; text-transform: uppercase; }
 @media (max-width: 560px) { .admin-item dl { grid-template-columns: 1fr; } .admin-item dt { margin-top: 0.4rem; } }
+
+/* Staff accounts */
+.ok { color: #2e7d4f; font-weight: 500; }
+.admin-tabs { margin-bottom: 1.5rem; }
+.staff-form { margin-bottom: 1.5rem; }
+.staff-form h3 { margin: 0; }
+.staff-item.inactive { opacity: 0.65; border-left-color: var(--line); }
+.staff-actions { margin-top: 0.75rem; flex-wrap: wrap; }
+.reset-form { margin-top: 0.75rem; max-width: 420px; }
+.admin-item select:disabled { opacity: 0.7; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
