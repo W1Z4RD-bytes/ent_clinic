@@ -24,10 +24,13 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  // The staff side has its own header (logo and staff sections) and no
+  // public footer or WhatsApp button.
+  const staff = useLocation().pathname.startsWith('/admin');
   return (
     <SettingsProvider>
       <ScrollToTop />
-      <Header />
+      {!staff && <Header />}
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -42,8 +45,8 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
-      <Footer />
-      <WhatsAppButton />
+      {!staff && <Footer />}
+      {!staff && <WhatsAppButton />}
     </SettingsProvider>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, usePageTitle } from '../api.js';
-import { readToken, saveToken, staffApi, can, ROLE_LABELS } from './admin/session.js';
+import { readToken, saveToken, staffApi, can } from './admin/session.js';
+import StaffHeader from './admin/StaffHeader.jsx';
 import SignIn from './admin/SignIn.jsx';
 import ChangePassword from './admin/ChangePassword.jsx';
 import Requests from './admin/Requests.jsx';
@@ -50,20 +51,22 @@ export default function Admin() {
 
   const { loading, user, needsSetup, error } = state;
 
-  if (loading) return <section className="section"><div className="container"><p className="muted">Loading…</p></div></section>;
-  if (error) return <section className="section"><div className="container"><p className="error">{error}</p></div></section>;
-  if (!user) return <SignIn needsSetup={needsSetup} onSignedIn={signedIn} />;
+  if (loading) return <><StaffHeader /><section className="section"><div className="container"><p className="muted">Loading…</p></div></section></>;
+  if (error) return <><StaffHeader /><section className="section"><div className="container"><p className="error">{error}</p></div></section></>;
+  if (!user) return <><StaffHeader /><SignIn needsSetup={needsSetup} onSignedIn={signedIn} /></>;
 
   const updateUser = (u) => setState((s) => ({ ...s, user: u }));
 
   if (user.mustChangePassword) {
     return (
-      <section className="section">
-        <div className="container narrow">
-          <ChangePassword forced onChanged={updateUser} />
-          <p className="center"><button className="btn btn-ghost" onClick={signOut}>Sign out</button></p>
-        </div>
-      </section>
+      <>
+        <StaffHeader user={user} onSignOut={signOut} />
+        <section className="section">
+          <div className="container narrow">
+            <ChangePassword forced onChanged={updateUser} />
+          </div>
+        </section>
+      </>
     );
   }
 
@@ -79,23 +82,10 @@ export default function Admin() {
   const current = tabs.some(([id]) => id === tab) ? tab : tabs[0][0];
 
   return (
-    <section className="section">
-      <div className="container">
-        <div className="admin-head">
-          <div>
-            <h1>Staff</h1>
-            <p className="muted small">Signed in as {user.name} ({ROLE_LABELS[user.role]})</p>
-          </div>
-          <div className="admin-actions no-print">
-            <button className="btn btn-ghost" onClick={signOut}>Sign out</button>
-          </div>
-        </div>
-        <nav className="filters admin-tabs" aria-label="Staff sections">
-          {tabs.map(([id, label]) => (
-            <button key={id} className={`chip ${current === id ? 'active' : ''}`} aria-current={current === id ? 'page' : undefined}
-              onClick={() => setTab(id)}>{label}</button>
-          ))}
-        </nav>
+    <>
+      <StaffHeader user={user} tabs={tabs} current={current} onTab={setTab} onSignOut={signOut} />
+      <section className="section staff-section">
+        <div className="container">
         {current === 'register' && <DayRegister user={user} />}
         {current === 'surgeries' && <Surgeries user={user} />}
         {current === 'owing' && <WhoOwes user={user} />}
@@ -107,7 +97,8 @@ export default function Admin() {
             <ChangePassword onChanged={updateUser} />
           </div>
         )}
-      </div>
-    </section>
+        </div>
+      </section>
+    </>
   );
 }
