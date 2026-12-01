@@ -212,7 +212,7 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-co
 @media (max-width: 560px) { .admin-item dl { grid-template-columns: 1fr; } .admin-item dt { margin-top: 0.4rem; } }
 
 /* Staff accounts */
-.ok { color: #2e7d4f; font-weight: 500; }
+.ok { color: var(--accent-ink); font-weight: 500; }
 .admin-tabs { margin-bottom: 1.5rem; }
 .staff-form { margin-bottom: 1.5rem; }
 .staff-form h3 { margin: 0; }
@@ -257,17 +257,17 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-co
 .link-btn { background: none; border: 0; padding: 0 0.25rem; font: inherit; font-size: 0.9rem; color: var(--primary); text-decoration: underline; cursor: pointer; }
 .tag-new { display: inline-block; margin-left: 0.5rem; font-size: 0.75rem; font-weight: 600; background: var(--accent-soft); color: var(--accent-ink); padding: 0.1rem 0.5rem; border-radius: 999px; vertical-align: middle; }
 .pill { font-size: 0.85rem; font-weight: 600; padding: 0.2rem 0.7rem; border-radius: 999px; white-space: nowrap; }
-.pill.owes { background: #fbeae7; color: #9a3324; }
-.pill.settled { background: #e6f4ec; color: #22663f; }
-.visit.visit-owes { border-left-color: #c9573f; }
-.visit.visit-settled { border-left-color: #3f9a68; }
+.pill.owes { background: var(--sand-soft); color: var(--primary-dark); border: 1px solid var(--sand); }
+.pill.settled { background: var(--accent-soft); color: var(--accent-ink); }
+.visit.visit-owes { border-left-color: var(--primary); }
+.visit.visit-settled { border-left-color: var(--accent); }
 .claim-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.35rem; }
 .pay-list { list-style: none; margin: 0; padding: 0; }
 .inline-form { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; margin-top: 0.75rem; }
 .inline-form .field { min-width: 150px; }
 .inline-form .field input, .inline-form .field select { font: inherit; padding: 0.55rem 0.7rem; border: 1px solid #c9d4da; border-radius: 10px; width: 100%; }
 .inline-form .full { flex-basis: 100%; margin: 0; }
-.btn-danger { background: #b03a2e; color: #fff; }
+.btn-danger { background: var(--primary-dark); color: #fff; }
 .btn.subtle { border-color: var(--line); color: var(--muted); }
 @media (max-width: 560px) {
   .out-table th:nth-child(2), .out-table td:nth-child(2) { display: none; }
@@ -277,11 +277,11 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-co
 /* Who owes */
 .filters .search { min-width: 200px; font: inherit; }
 .aging { max-width: 560px; margin-bottom: 0.5rem; }
-.aging tr.old td { color: #9a3324; }
+.aging tr.old td { color: var(--primary); font-weight: 600; }
 .owing-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .owing-row { border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 10px; background: #fff; }
-.owing-row.age-mid { border-left-color: #d9a441; }
-.owing-row.age-old { border-left-color: #c9573f; }
+.owing-row.age-mid { border-left-color: var(--sand); }
+.owing-row.age-old { border-left-color: var(--primary); }
 .owing-row > .card { margin: 0 0.5rem 0.5rem; }
 .owing-summary { display: flex; justify-content: space-between; gap: 1rem; width: 100%; background: none; border: 0; padding: 0.7rem 0.9rem; font: inherit; text-align: left; cursor: pointer; color: var(--ink); }
 .owing-summary:hover { background: var(--bg-alt); }
@@ -291,9 +291,9 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-co
 /* Upcoming procedures */
 .upcoming-day { margin-bottom: 1.5rem; }
 .upcoming-day h3 { margin: 1rem 0 0.75rem; }
-.upcoming-day h3.overdue { color: #9a3324; }
+.upcoming-day h3.overdue { color: var(--primary); }
 .pill.booked { background: var(--accent-soft); color: var(--accent-ink); }
-.pill.cancelled { background: #eee; color: var(--muted); }
+.pill.cancelled { background: var(--bg-alt); color: var(--muted); border: 1px solid var(--line); }
 .visit.visit-booked { border-left-color: var(--accent); }
 .visit.visit-cancelled { border-left-color: var(--line); opacity: 0.8; }
 
@@ -303,10 +303,10 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-co
 .report-title h2 { margin: 0.1rem 0 0.25rem; }
 .report-title { margin-bottom: 1rem; }
 .change { font-size: 0.8rem; font-weight: 500; }
-.change.up { color: #22663f; }
-.change.down { color: #9a3324; }
+.change.up { color: var(--accent-ink); }
+.change.down { color: var(--primary); }
 .change.same { color: var(--muted); }
-.stat-value.negative { color: #9a3324; }
+.stat-value.negative { color: var(--primary); }
 .report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; margin-top: 1rem; }
 .report-grid > .card + .card { margin-top: 0; }
 .report-section { margin-top: 1rem; overflow-x: auto; }
@@ -320,7 +320,7 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-co
   .site-header, .site-footer, .whatsapp, .admin-tabs, .admin-head, .report-controls, .no-print { display: none !important; }
   body { font-size: 12px; }
   .section { padding: 0 !important; }
-  .card { break-inside: avoid; border-color: #ccc; }
-  .stat { background: none; }
-  .bar { background: #555 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .card { break-inside: avoid; border-color: var(--line); }
+  .bar { background: var(--primary) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .stat { background: var(--bg-alt) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
