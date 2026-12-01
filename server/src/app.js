@@ -11,6 +11,7 @@ import userRoutes from './routes/users.js';
 import registerRoutes from './routes/register.js';
 import accountRoutes from './routes/accounts.js';
 import surgeryRoutes from './routes/surgeries.js';
+import reportRoutes from './routes/reports.js';
 
 export function createApp() {
   const app = express();
@@ -39,6 +40,7 @@ export function createApp() {
   app.use('/api', registerRoutes);
   app.use('/api', accountRoutes);
   app.use('/api', surgeryRoutes);
+  app.use('/api', reportRoutes);
   app.use('/api', contentRoutes);
   app.use('/api', requestRoutes);
 

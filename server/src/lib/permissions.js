@@ -1,6 +1,5 @@
 // What each staff role is allowed to do. The server checks these on every
 // staff request; the staff page uses the same list to show or hide screens.
-// Later features (reports) add their permissions here.
 export const ROLES = ['manager', 'receptionist', 'doctor'];
 
 export const ROLE_LABELS = {
@@ -15,7 +14,7 @@ const PERMISSIONS = {
     'register.view', 'visits.record', 'payments.record',
     'surgery.view', 'surgery.open', 'owing.view',
     'expenses.view', 'expenses.record', 'drawings.record', 'salaries.manage',
-    'records.change',
+    'records.change', 'reports.view', 'reports.finance',
   ],
   receptionist: [
     'requests.view',
@@ -23,7 +22,7 @@ const PERMISSIONS = {
     'surgery.view', 'surgery.open', 'owing.view',
     'expenses.view', 'expenses.record',
   ],
-  doctor: ['requests.view', 'register.view', 'surgery.view', 'surgery.open', 'owing.view'],
+  doctor: ['requests.view', 'register.view', 'surgery.view', 'surgery.open', 'owing.view', 'reports.view'],
 };
 
 export function permissionsFor(role) {

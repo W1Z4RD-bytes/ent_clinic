@@ -296,3 +296,31 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-co
 .pill.cancelled { background: #eee; color: var(--muted); }
 .visit.visit-booked { border-left-color: var(--accent); }
 .visit.visit-cancelled { border-left-color: var(--line); opacity: 0.8; }
+
+/* Reports */
+.report-controls .btn { padding: 0.5rem 1rem; }
+.report-controls .chip:disabled { opacity: 0.4; cursor: default; }
+.report-title h2 { margin: 0.1rem 0 0.25rem; }
+.report-title { margin-bottom: 1rem; }
+.change { font-size: 0.8rem; font-weight: 500; }
+.change.up { color: #22663f; }
+.change.down { color: #9a3324; }
+.change.same { color: var(--muted); }
+.stat-value.negative { color: #9a3324; }
+.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.report-grid > .card + .card { margin-top: 0; }
+.report-section { margin-top: 1rem; overflow-x: auto; }
+.report .card h3 { margin-top: 0; }
+.report h4 { margin: 1.25rem 0 0.25rem; }
+.money-table td.indent { padding-left: 1.5rem; color: var(--muted); }
+.per-day td { border-bottom: 0; padding: 0.25rem 0.5rem; }
+.bar-cell { width: 60%; }
+.bar { display: block; height: 0.8rem; background: var(--primary); border-radius: 4px; min-width: 2px; }
+@media print {
+  .site-header, .site-footer, .whatsapp, .admin-tabs, .admin-head, .report-controls, .no-print { display: none !important; }
+  body { font-size: 12px; }
+  .section { padding: 0 !important; }
+  .card { break-inside: avoid; border-color: #ccc; }
+  .stat { background: none; }
+  .bar { background: #555 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -8,6 +8,7 @@ import StaffAccounts from './admin/StaffAccounts.jsx';
 import DayRegister from './admin/DayRegister.jsx';
 import Surgeries from './admin/Surgeries.jsx';
 import WhoOwes from './admin/WhoOwes.jsx';
+import Reports from './admin/Reports.jsx';
 
 // Staff page. Each staff member signs in with their own account; what they
 // can see depends on their role (manager, receptionist or doctor).
@@ -70,6 +71,7 @@ export default function Admin() {
     can(user, 'register.view') && ['register', 'Day register'],
     can(user, 'surgery.view') && ['surgeries', 'Surgeries'],
     can(user, 'owing.view') && ['owing', 'Who owes'],
+    can(user, 'reports.view') && ['reports', 'Reports'],
     can(user, 'requests.view') && ['requests', 'Website requests'],
     can(user, 'users.manage') && ['staff', 'Staff accounts'],
     ['account', 'My account'],
@@ -84,7 +86,7 @@ export default function Admin() {
             <h1>Staff</h1>
             <p className="muted small">Signed in as {user.name} ({ROLE_LABELS[user.role]})</p>
           </div>
-          <div className="admin-actions">
+          <div className="admin-actions no-print">
             <button className="btn btn-ghost" onClick={signOut}>Sign out</button>
           </div>
         </div>
@@ -97,6 +99,7 @@ export default function Admin() {
         {current === 'register' && <DayRegister user={user} />}
         {current === 'surgeries' && <Surgeries user={user} />}
         {current === 'owing' && <WhoOwes user={user} />}
+        {current === 'reports' && <Reports />}
         {current === 'requests' && <Requests />}
         {current === 'staff' && <StaffAccounts me={user} />}
         {current === 'account' && (

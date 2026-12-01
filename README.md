@@ -56,6 +56,7 @@ Staff sign-in (send header `Authorization: Bearer <token>` from login):
 - Surgeries: `GET /api/surgeries?show=upcoming|open|settled|cancelled|all`, `PATCH /api/surgeries/:id/booking` (`day`, `time`, `status`: booked, done or cancelled), `POST /api/surgeries`, `PATCH/DELETE /api/surgeries/:id`, `GET /api/patients/:id/surgeries`
 - Both (`visits` or `surgeries`): `PATCH /api/:kind/:id/claim`, `POST /api/:kind/:id/payments`, `DELETE /api/:kind/:id/payments/:paymentId`
 - `GET /api/owing`: everything still owed, with age totals
+- `GET /api/reports?from=YYYY-MM-DD&to=YYYY-MM-DD`: the report (money out and profit only for managers)
 - Money out: `POST /api/expenses` (`kind`: expense, drawing or salary), `DELETE /api/expenses/:id`
 
 Content editing (a signed-in manager, or header `x-admin-key: <ADMIN_KEY>` for scripts):
@@ -71,15 +72,17 @@ See [docs/GO-LIVE.md](docs/GO-LIVE.md): MongoDB Atlas + one Render service (`ren
 
 | Role | Can do |
 |---|---|
-| Manager | Everything: day register, payments, expenses, cash drawings, salaries, correcting any record, staff accounts, site content |
+| Manager | Everything: day register, payments, expenses, cash drawings, salaries, full reports with profit, correcting any record, staff accounts, site content |
 | Receptionist | Day register: records visits, books procedures, takes patient payments (deposits and surgery copayments), medical aid claim progress and expenses. Sees who owes. Can only correct or remove their own entries on the same day. Never sees salaries |
-| Doctor | Views the day register, surgeries and who owes, books procedures and opens surgery accounts. Doesn't take payments or see expenses |
+| Doctor | Views the day register, surgeries, who owes and reports (without money out), books procedures and opens surgery accounts. Doesn't take payments or see expenses |
 
 The roles are defined in `server/src/lib/permissions.js`.
 
 **Day register** (first tab): pick a day to see patients seen (and how many were new), money in by method (cash, EcoCash, bank, swipe, medical aid) and money out (expenses, cash drawings, and salaries for managers only). USD and ZiG are always kept apart, never converted. Each visit records the fee, any medical aid claim (not claimed, submitted, paid, part paid or rejected) and the patient's payments; a rejected claim moves that amount onto what the patient owes. A payment for an earlier visit counts towards the day it was received. Days use Harare time (`CLINIC_TZ` to change).
 
 **Surgeries**: book a procedure by giving it a future date (with time, hospital, surgeon and the aid authorisation number). Bookings show under **Upcoming**, grouped by day, and can be rescheduled, cancelled or marked done. A booking doesn't count as owing until it's marked done, but any deposit taken counts as money in that day. A surgery account holds the total fee, the medical aid portion and the patient's copayment (fee minus aid portion), with a deposit and part payments over time until settled. Payments and aid money count in the day register on the day received.
+
+**Reports** (managers and doctors): any week (Monday to Sunday) or month, with the previous period for comparison. Patients per day, new vs returning, money in by method, billed, medical aid claims by aid, surgeries, and what's still owed. Managers also see expenses by category, salaries, cash drawings and profit. **Print or save as PDF** gives a clean printout.
 
 **Who owes**: every visit and surgery where the patient or the medical aid still owes, oldest first, with totals for 0–30, 31–60 and over 60 days, per currency. Open any row to record a payment or update the claim. Visits and surgeries store `patientOwes` and `aidOutstanding`, updated on every save, so this list stays quick.
 
