@@ -20,7 +20,7 @@ const PERMISSIONS = {
   receptionist: [
     'requests.view',
     'register.view', 'visits.record', 'payments.record',
-    'surgery.view', 'owing.view',
+    'surgery.view', 'surgery.open', 'owing.view',
     'expenses.view', 'expenses.record',
   ],
   doctor: ['requests.view', 'register.view', 'surgery.view', 'surgery.open', 'owing.view'],

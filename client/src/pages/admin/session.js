@@ -29,8 +29,8 @@ export const ROLE_LABELS = { manager: 'Manager', receptionist: 'Receptionist', d
 
 export const ROLE_HELP = {
   manager: 'Everything: visits, payments, expenses, cash drawings, salaries, reports, correcting any record and managing staff accounts.',
-  receptionist: "Records visits, payments (including surgery copayments), medical aid claims and expenses. Sees who owes. Can only correct their own entries on the same day. Doesn't see salaries or reports.",
-  doctor: 'Views the day register and who owes, and opens surgery accounts. Does not take payments or see expenses.',
+  receptionist: "Records visits, books procedures, takes payments (including deposits and surgery copayments), updates medical aid claims and records expenses. Sees who owes. Can only correct their own entries on the same day. Doesn't see salaries or reports.",
+  doctor: 'Views the day register and who owes, books procedures and opens surgery accounts. Does not take payments or see expenses.',
 };
 
 export const can = (user, permission) => Boolean(user?.permissions?.includes(permission));

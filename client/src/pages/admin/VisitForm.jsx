@@ -9,7 +9,7 @@ import { CURRENCIES, PAY_METHODS, VISIT_REASONS, fmt, todayHarare } from './mone
 // they paid today.
 const EMPTY = {
   reason: 'consultation', notes: '', currency: 'USD', fee: '',
-  procedure: '', hospital: '', surgeon: '', surgeryDay: '',
+  procedure: '', hospital: '', surgeon: '', surgeryDay: '', time: '', authNumber: '',
   useAid: false, aidName: '', aidNumber: '', aidSuffix: '', claimAmount: '',
   paidNow: '', method: 'cash',
 };
@@ -32,6 +32,7 @@ export default function VisitForm({ kind = 'visit', day, aids, onSaved, onCancel
   const claim = form.useAid ? Number(form.claimAmount) || 0 : 0;
   const patientShare = Math.max(0, fee - claim);
   const paidNow = Number(form.paidNow) || 0;
+  const isBooking = isSurgery && form.surgeryDay > todayHarare();
 
   async function submit(e) {
     e.preventDefault();
@@ -48,7 +49,7 @@ export default function VisitForm({ kind = 'visit', day, aids, onSaved, onCancel
       const saved = isSurgery
         ? await staffApi('/surgeries', {
           method: 'POST',
-          body: { ...common, day: form.surgeryDay, procedure: form.procedure, hospital: form.hospital, surgeon: form.surgeon },
+          body: { ...common, day: form.surgeryDay, time: form.time, authNumber: form.authNumber, procedure: form.procedure, hospital: form.hospital, surgeon: form.surgeon },
         })
         : await staffApi('/visits', { method: 'POST', body: { ...common, day, reason: form.reason } });
       onSaved(saved);
@@ -61,7 +62,8 @@ export default function VisitForm({ kind = 'visit', day, aids, onSaved, onCancel
 
   return (
     <form className="card form register-form" onSubmit={submit}>
-      <h3>{isSurgery ? 'Open a surgery account' : 'Add a patient visit'}</h3>
+      <h3>{isSurgery ? 'Book a procedure or open a surgery account' : 'Add a patient visit'}</h3>
+      {isSurgery && <p className="muted small">Pick a future date to book it. It shows under Upcoming and only counts as owing once it's marked done.</p>}
 
       <PatientPicker value={pick} onChange={(v) => { setPick(v); if (!v.patient) setForm((f) => ({ ...f, useAid: false, aidName: '', aidNumber: '', aidSuffix: '' })); }} onChosen={chosen} />
 
@@ -70,10 +72,12 @@ export default function VisitForm({ kind = 'visit', day, aids, onSaved, onCancel
           <div className="form-grid">
             <FormField label="Procedure" name="s-procedure" value={form.procedure} onChange={set('procedure')} required maxLength={160} />
             <FormField label="Date of surgery" name="s-day" type="date" value={form.surgeryDay} onChange={set('surgeryDay')} required />
+            <FormField label="Time (optional)" name="s-time" type="time" value={form.time} onChange={set('time')} />
           </div>
           <div className="form-grid">
             <FormField label="Hospital (optional)" name="s-hospital" value={form.hospital} onChange={set('hospital')} maxLength={120} />
             <FormField label="Surgeon (optional)" name="s-surgeon" value={form.surgeon} onChange={set('surgeon')} maxLength={120} />
+            <FormField label="Aid authorisation number (optional)" name="s-auth" value={form.authNumber} onChange={set('authNumber')} maxLength={60} />
           </div>
         </>
       ) : null}
@@ -87,7 +91,7 @@ export default function VisitForm({ kind = 'visit', day, aids, onSaved, onCancel
         <FormField label="Currency" name="v-currency" as="select" value={form.currency} onChange={set('currency')}>
           {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </FormField>
-        <FormField label={isSurgery ? 'Total fee' : 'Fee'} name="v-fee" type="number" inputMode="decimal" min="0" step="0.01"
+        <FormField label={isSurgery ? (isBooking ? 'Quoted fee (an estimate is fine)' : 'Total fee') : 'Fee'} name="v-fee" type="number" inputMode="decimal" min="0" step="0.01"
           value={form.fee} onChange={set('fee')} required />
       </div>
 
@@ -128,7 +132,7 @@ export default function VisitForm({ kind = 'visit', day, aids, onSaved, onCancel
 
       {error && <p className="error" role="alert">{error}</p>}
       <div className="admin-actions">
-        <button className="btn btn-primary" disabled={busy}>{isSurgery ? 'Open account' : 'Save visit'}</button>
+        <button className="btn btn-primary" disabled={busy}>{isSurgery ? (isBooking ? 'Book procedure' : 'Open account') : 'Save visit'}</button>
         <button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button>
       </div>
     </form>

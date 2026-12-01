@@ -54,8 +54,18 @@ export default function VisitCard({ visit, kind = 'visit', user, today, onChange
   }
 
   const payments = onlyPaymentsOn ? v.payments.filter((p) => p.day === onlyPaymentsOn) : v.payments;
-  const status = m.patientOwes > 0 ? 'owes' : 'settled';
+  const booking = kind === 'surgery' ? (v.status || 'done') : 'done';
+  const status = booking !== 'done' ? booking : m.patientOwes > 0 ? 'owes' : 'settled';
   const aidDue = m.aidOutstanding > 0;
+  const paidSoFar = m.patientPaid;
+
+  const [resched, setResched] = useState(false);
+  const [when, setWhen] = useState({ day: v.day, time: v.time || '' });
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  async function updateBooking(body) {
+    const updated = await run(() => staffApi(`${base}/booking`, { method: 'PATCH', body }));
+    if (updated) { setResched(false); setConfirmCancel(false); onChange(updated); }
+  }
 
   return (
     <article className={`card admin-item visit visit-${status}`}>
@@ -66,18 +76,21 @@ export default function VisitCard({ visit, kind = 'visit', user, today, onChange
           {v.isNewPatient && <span className="tag-new">New</span>}
         </h3>
         <span className={`pill ${status}`}>
-          {m.patientOwes > 0 ? `Owes ${fmt(m.patientOwes, v.currency)}` : aidDue ? 'Patient paid up' : 'Settled'}
+          {booking === 'booked' ? `Booked ${v.day}${v.time ? ` ${v.time}` : ''}`
+            : booking === 'cancelled' ? 'Cancelled'
+              : m.patientOwes > 0 ? `Owes ${fmt(m.patientOwes, v.currency)}` : aidDue ? 'Patient paid up' : 'Settled'}
         </span>
       </div>
       <p className="muted small">
         {kind === 'surgery'
-          ? <><strong>{v.procedure}</strong> · surgery {v.day}{v.hospital && ` at ${v.hospital}`}{v.surgeon && ` · ${v.surgeon}`}</>
+          ? <><strong>{v.procedure}</strong> · {booking === 'booked' ? 'booked for' : 'surgery'} {v.day}{v.time && ` ${v.time}`}
+            {v.hospital && ` at ${v.hospital}`}{v.surgeon && ` · ${v.surgeon}`}{v.authNumber && ` · auth ${v.authNumber}`}</>
           : <>{VISIT_REASONS[v.reason]}{onlyPaymentsOn && ` · visit on ${v.day}`}</>}
         {' '}· entered by {v.createdBy?.name || 'staff'}
         {v.notes && <> · {v.notes}</>}
       </p>
       <dl>
-        <dt>{kind === 'surgery' ? 'Total fee' : 'Fee'}</dt><dd>{fmt(v.fee, v.currency)}</dd>
+        <dt>{kind === 'surgery' ? (booking === 'booked' ? 'Quoted fee' : 'Total fee') : 'Fee'}</dt><dd>{fmt(v.fee, v.currency)}</dd>
         {hasAid && (
           <>
             <dt>Medical aid</dt>
@@ -127,10 +140,31 @@ export default function VisitCard({ visit, kind = 'visit', user, today, onChange
 
       {error && <p className="error" role="alert">{error}</p>}
 
+      {booking === 'cancelled' && paidSoFar > 0 && (
+        <p className="muted small">A deposit of {fmt(paidSoFar, v.currency)} was paid. Refund it, or ask a manager to move it.</p>
+      )}
+
       {!onlyPaymentsOn && (
         <div className="admin-actions staff-actions">
-          {can(user, 'payments.record') && m.patientOwes > 0 && !paying && (
-            <button className="btn btn-ghost" onClick={() => setPaying(true)}>Record a payment</button>
+          {can(user, 'payments.record') && booking !== 'cancelled' && m.patientOwes > 0 && !paying && (
+            <button className="btn btn-ghost" onClick={() => setPaying(true)}>{booking === 'booked' ? 'Take a deposit' : 'Record a payment'}</button>
+          )}
+          {booking === 'booked' && can(user, 'surgery.open') && !resched && !confirmCancel && (
+            <>
+              <button className="btn btn-primary" onClick={() => updateBooking({ status: 'done' })}>Mark as done</button>
+              <button className="btn btn-ghost" onClick={() => setResched(true)}>Reschedule</button>
+              <button className="btn btn-ghost subtle" onClick={() => setConfirmCancel(true)}>Cancel booking</button>
+            </>
+          )}
+          {confirmCancel && (
+            <>
+              <span className="small">Cancel this booking?</span>
+              <button className="btn btn-danger" onClick={() => updateBooking({ status: 'cancelled' })}>Yes, cancel it</button>
+              <button className="btn btn-ghost" onClick={() => setConfirmCancel(false)}>Keep it</button>
+            </>
+          )}
+          {booking === 'cancelled' && can(user, 'surgery.open') && v.day >= today && (
+            <button className="btn btn-ghost" onClick={() => updateBooking({ status: 'booked' })}>Book again</button>
           )}
           {can(user, changePerm) && mayChange(user, v, today) && !confirmDelete && (
             <button className="btn btn-ghost subtle" onClick={() => setConfirmDelete(true)}>Remove {kind === 'surgery' ? 'surgery account' : 'visit'}</button>
@@ -143,6 +177,21 @@ export default function VisitCard({ visit, kind = 'visit', user, today, onChange
             </>
           )}
         </div>
+      )}
+
+      {resched && (
+        <form className="inline-form" onSubmit={(e) => { e.preventDefault(); updateBooking({ day: when.day, time: when.time }); }}>
+          <label className="field">
+            <span>New date</span>
+            <input type="date" min={today} value={when.day} onChange={(e) => setWhen((w) => ({ ...w, day: e.target.value }))} required />
+          </label>
+          <label className="field">
+            <span>Time (optional)</span>
+            <input type="time" value={when.time} onChange={(e) => setWhen((w) => ({ ...w, time: e.target.value }))} />
+          </label>
+          <button className="btn btn-primary">Save</button>
+          <button type="button" className="btn btn-ghost" onClick={() => setResched(false)}>Cancel</button>
+        </form>
       )}
 
       {paying && (

@@ -287,3 +287,12 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-co
 .owing-summary:hover { background: var(--bg-alt); }
 .owing-summary .who, .owing-summary .amount { display: grid; }
 .owing-summary .amount { text-align: right; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Upcoming procedures */
+.upcoming-day { margin-bottom: 1.5rem; }
+.upcoming-day h3 { margin: 1rem 0 0.75rem; }
+.upcoming-day h3.overdue { color: #9a3324; }
+.pill.booked { background: var(--accent-soft); color: var(--accent-ink); }
+.pill.cancelled { background: #eee; color: var(--muted); }
+.visit.visit-booked { border-left-color: var(--accent); }
+.visit.visit-cancelled { border-left-color: var(--line); opacity: 0.8; }

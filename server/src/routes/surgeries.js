@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import Surgery from '../models/Surgery.js';
+import Surgery, { SURGERY_STATUSES } from '../models/Surgery.js';
 import { requireStaff } from '../middleware/auth.js';
-import { canChange, dayOf } from '../lib/permissions.js';
+import { can, canChange, dayOf } from '../lib/permissions.js';
 import { PAY_METHODS, isDay, round2 } from '../lib/money.js';
 import {
   accountMoney, present, populateAccount, readMedicalAid, checkAccountMoney, resolvePatient, isHttpError, pick,
@@ -15,17 +15,27 @@ const router = Router();
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 const today = () => dayOf(new Date());
 const bad = (res, error, status = 400) => res.status(status).json({ error });
-const TEXT_FIELDS = ['procedure', 'hospital', 'surgeon', 'notes'];
+const TEXT_FIELDS = ['procedure', 'hospital', 'surgeon', 'notes', 'time', 'authNumber'];
+// Booking details anyone who can book may change at any time.
+const BOOKING_FIELDS = ['hospital', 'surgeon', 'time', 'authNumber', 'notes'];
 
-// ?show=open (default), settled or all
+// ?show=upcoming (booked, soonest first), open (default), settled, cancelled or all
 router.get('/surgeries', requireStaff('surgery.view'), wrap(async (req, res) => {
   const show = req.query.show || 'open';
+  if (show === 'upcoming') {
+    const docs = await populateAccount(Surgery.find({ status: 'booked' })).sort({ day: 1 });
+    return res.json(docs.map(present));
+  }
   const open = { $or: [{ patientOwes: { $gt: 0 } }, { aidOutstanding: { $gt: 0 } }] };
-  let filter = {};
-  if (show === 'open') filter = open;
+  const filter = show === 'open' ? open : show === 'cancelled' ? { status: 'cancelled' } : {};
   let docs = await populateAccount(Surgery.find(filter)).sort({ day: -1 });
-  if (show === 'settled') docs = docs.filter((d) => !(d.patientOwes > 0 || d.aidOutstanding > 0));
+  if (show === 'settled') docs = docs.filter((d) => (d.status || 'done') === 'done' && !(d.patientOwes > 0 || d.aidOutstanding > 0));
   res.json(docs.slice(0, 300).map(present));
+}));
+
+// Booked procedures from today on, for the day register's "coming up" note.
+router.get('/surgeries/upcoming-count', requireStaff('surgery.view'), wrap(async (req, res) => {
+  res.json({ count: await Surgery.countDocuments({ status: 'booked' }) });
 }));
 
 router.get('/patients/:id/surgeries', requireStaff('surgery.view'), wrap(async (req, res) => {
@@ -52,7 +62,8 @@ router.post('/surgeries', requireStaff('surgery.open'), wrap(async (req, res) =>
     throw err;
   }
   const doc = new Surgery({
-    ...pick(b, TEXT_FIELDS), day, patient: patient._id, currency: b.currency, fee, medicalAid, createdBy: req.user._id,
+    ...pick(b, TEXT_FIELDS), day, status: day > today() ? 'booked' : 'done',
+    patient: patient._id, currency: b.currency, fee, medicalAid, createdBy: req.user._id,
   });
   if (deposit) {
     const owes = accountMoney(doc).patientOwes;
@@ -70,13 +81,31 @@ async function findSurgery(req, res) {
   return doc;
 }
 
-// Correct the details (manager, or whoever opened it on the same day).
+// Bookings: reschedule, mark done or cancel. Anyone who can book may do this.
+router.patch('/surgeries/:id/booking', requireStaff('surgery.open'), wrap(async (req, res) => {
+  const doc = await findSurgery(req, res);
+  if (!doc) return;
+  const b = req.body || {};
+  const status = b.status ?? doc.status ?? 'done';
+  if (!SURGERY_STATUSES.includes(status)) return bad(res, 'Pick a status');
+  if (b.day !== undefined && !isDay(b.day)) return bad(res, 'Pick the date of surgery');
+  if (doc.status === 'done' && status !== 'done' && !can(req.user, 'records.change')) {
+    return bad(res, 'Only a manager can undo a completed surgery', 403);
+  }
+  let day = b.day ?? doc.day;
+  if (status === 'done' && day > today()) day = today(); // done early: it happened today
+  if (status === 'booked' && day < today()) return bad(res, 'Pick a date from today onwards to book it');
+  Object.assign(doc, pick(b, BOOKING_FIELDS), { day, status });
+  await doc.save();
+  res.json(present(await populateAccount(Surgery.findById(doc._id))));
+}));
+
+// Correct the money and details (manager, or whoever opened it on the same day).
 router.patch('/surgeries/:id', requireStaff('surgery.open'), wrap(async (req, res) => {
   const doc = await findSurgery(req, res);
   if (!doc) return;
   if (!canChange(req.user, doc, today())) return bad(res, 'Only a manager can change this now', 403);
   const b = req.body || {};
-  if (b.day !== undefined && !isDay(b.day)) return bad(res, 'Pick the date of surgery');
   if (b.procedure !== undefined && !String(b.procedure).trim()) return bad(res, 'Enter the procedure');
   const next = {
     currency: b.currency ?? doc.currency,
@@ -87,7 +116,8 @@ router.patch('/surgeries/:id', requireStaff('surgery.open'), wrap(async (req, re
   if (next.medicalAid.status === 'paid') next.medicalAid.amountReceived = next.medicalAid.claimAmount;
   const problem = checkAccountMoney(next);
   if (problem) return bad(res, problem);
-  Object.assign(doc, pick(b, TEXT_FIELDS), b.day ? { day: b.day } : {}, { currency: next.currency, fee: next.fee });
+  // The date changes through the booking route.
+  Object.assign(doc, pick(b, TEXT_FIELDS), { currency: next.currency, fee: next.fee });
   doc.medicalAid = next.medicalAid;
   const m = accountMoney(doc);
   if (m.patientPaid > m.patientShare) return bad(res, 'The patient has already paid more than that');

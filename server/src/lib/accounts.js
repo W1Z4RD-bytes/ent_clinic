@@ -69,9 +69,11 @@ export function accountSchema(fields) {
   schema.index({ 'medicalAid.receivedDay': 1 });
   schema.index({ patientOwes: 1, aidOutstanding: 1 });
   schema.pre('validate', function updateBalances() {
+    // Booked or cancelled procedures don't count as owing (deposits still count as money in).
+    const counts = !this.status || this.status === 'done';
     const m = accountMoney(this);
-    this.patientOwes = m.patientOwes;
-    this.aidOutstanding = m.aidOutstanding;
+    this.patientOwes = counts ? m.patientOwes : 0;
+    this.aidOutstanding = counts ? m.aidOutstanding : 0;
   });
   return schema;
 }
