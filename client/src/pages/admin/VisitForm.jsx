@@ -7,7 +7,7 @@ import { CURRENCIES, PAY_METHODS, VISIT_REASONS, fmt } from './money.js';
 // claim, and what they paid today.
 const EMPTY = {
   reason: 'consultation', notes: '', currency: 'USD', fee: '',
-  useAid: false, aidName: '', aidNumber: '', claimAmount: '',
+  useAid: false, aidName: '', aidNumber: '', aidSuffix: '', claimAmount: '',
   paidNow: '', method: 'cash',
 };
 
@@ -34,7 +34,7 @@ export default function VisitForm({ day, aids, onSaved, onCancel }) {
   function choose(p) {
     setPatient(p);
     setMatches([]);
-    if (p.medicalAidName) setForm((f) => ({ ...f, useAid: true, aidName: p.medicalAidName, aidNumber: p.medicalAidNumber || '' }));
+    if (p.medicalAidName) setForm((f) => ({ ...f, useAid: true, aidName: p.medicalAidName, aidNumber: p.medicalAidNumber || '', aidSuffix: p.medicalAidSuffix || '' }));
   }
 
   function startNew() {
@@ -59,7 +59,7 @@ export default function VisitForm({ day, aids, onSaved, onCancel }) {
           day,
           ...(patient ? { patientId: patient._id } : { patient: newPatient }),
           reason: form.reason, notes: form.notes, currency: form.currency, fee,
-          medicalAid: form.useAid ? { name: form.aidName, memberNumber: form.aidNumber, claimAmount: claim } : undefined,
+          medicalAid: form.useAid ? { name: form.aidName, memberNumber: form.aidNumber, memberSuffix: form.aidSuffix, claimAmount: claim } : undefined,
           payment: paidNow > 0 ? { amount: paidNow, method: form.method } : undefined,
         },
       });
@@ -128,7 +128,11 @@ export default function VisitForm({ day, aids, onSaved, onCancel }) {
         <div className="form-grid">
           <FormField label="Medical aid" name="v-aid" value={form.aidName} onChange={set('aidName')} required list="aid-names" />
           <datalist id="aid-names">{aids.map((a) => <option key={a} value={a} />)}</datalist>
-          <FormField label="Member number" name="v-aid-no" value={form.aidNumber} onChange={set('aidNumber')} />
+          <div className="member-no">
+            <FormField label="Member number" name="v-aid-no" value={form.aidNumber} onChange={set('aidNumber')} />
+            <FormField label="Suffix" name="v-aid-suffix" value={form.aidSuffix} onChange={set('aidSuffix')} maxLength={10}
+              placeholder="00" title="00 for the main member, 01, 02 and so on for dependants" />
+          </div>
           <FormField label="Amount to claim from aid" name="v-claim" type="number" inputMode="decimal" min="0" step="0.01" max={fee || undefined}
             value={form.claimAmount} onChange={set('claimAmount')} required />
         </div>

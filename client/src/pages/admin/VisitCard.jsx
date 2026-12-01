@@ -73,7 +73,7 @@ export default function VisitCard({ visit, user, today, onChange, onRemoved, onl
           <>
             <dt>Medical aid</dt>
             <dd>
-              {aid.name}{aid.memberNumber && ` (${aid.memberNumber})`}: {fmt(aid.claimAmount, v.currency)}
+              {aid.name}{aid.memberNumber && ` (${aid.memberNumber}${aid.memberSuffix ? ` / ${aid.memberSuffix}` : ''})`}: {fmt(aid.claimAmount, v.currency)}
               <div className="claim-row">
                 {can(user, 'payments.record') ? (
                   <select aria-label="Claim status" value={askPart ? 'part_paid' : aid.status} onChange={(e) => setClaim(e.target.value)}>

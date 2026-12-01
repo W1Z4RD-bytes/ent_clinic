@@ -29,6 +29,8 @@ const visitSchema = new mongoose.Schema(
     medicalAid: {
       name: { type: String, trim: true, maxlength: 80 },
       memberNumber: { type: String, trim: true, maxlength: 60 },
+      // Who on the membership this is: e.g. 00 for the main member, 01, 02 for dependants.
+      memberSuffix: { type: String, trim: true, maxlength: 10 },
       claimAmount: { ...money, default: 0 },
       status: { type: String, enum: CLAIM_STATUSES, default: 'not_claimed' },
       amountReceived: { ...money, default: 0 },

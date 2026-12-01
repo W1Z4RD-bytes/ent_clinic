@@ -48,7 +48,7 @@ function present(v) {
 }
 
 const populateVisit = (q) => q
-  .populate('patient', 'name fileNumber phone medicalAidName medicalAidNumber')
+  .populate('patient', 'name fileNumber phone medicalAidName medicalAidNumber medicalAidSuffix')
   .populate('createdBy', 'name')
   .populate('payments.createdBy', 'name');
 
@@ -66,7 +66,7 @@ router.get('/medical-aids', requireStaff('register.view'), wrap(async (req, res)
   res.json([...new Set([...a, ...b].filter(Boolean))].sort((x, y) => x.localeCompare(y)));
 }));
 
-const PATIENT_FIELDS = ['name', 'fileNumber', 'phone', 'medicalAidName', 'medicalAidNumber'];
+const PATIENT_FIELDS = ['name', 'fileNumber', 'phone', 'medicalAidName', 'medicalAidNumber', 'medicalAidSuffix'];
 const pick = (obj, keys) => Object.fromEntries(keys.filter((k) => obj?.[k] !== undefined).map((k) => [k, typeof obj[k] === 'string' ? obj[k].trim() : obj[k]]));
 
 async function createPatient(data, user) {
@@ -168,6 +168,7 @@ function readMedicalAid(body, existing = {}) {
   const aid = { ...existing };
   if (body?.name !== undefined) aid.name = String(body.name || '').trim();
   if (body?.memberNumber !== undefined) aid.memberNumber = String(body.memberNumber || '').trim();
+  if (body?.memberSuffix !== undefined) aid.memberSuffix = String(body.memberSuffix || '').trim();
   if (body?.claimAmount !== undefined) aid.claimAmount = round2(body.claimAmount);
   return aid;
 }
@@ -201,10 +202,11 @@ router.post('/visits', requireStaff('visits.record'), wrap(async (req, res) => {
   } else {
     try { patient = await createPatient(b.patient, req.user); } catch (err) { if (err.status) return bad(res, err.message, err.status); throw err; }
   }
-  if (medicalAid.claimAmount > 0 && !patient.medicalAidName) {
-    // Remember the patient's aid for next time.
+  if (medicalAid.claimAmount > 0) {
+    // Remember the patient's latest aid details for next time.
     patient.medicalAidName = medicalAid.name;
     if (medicalAid.memberNumber) patient.medicalAidNumber = medicalAid.memberNumber;
+    if (medicalAid.memberSuffix) patient.medicalAidSuffix = medicalAid.memberSuffix;
     await patient.save();
   }
 

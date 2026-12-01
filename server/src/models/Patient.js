@@ -8,6 +8,7 @@ const patientSchema = new mongoose.Schema(
     phone: { type: String, trim: true, maxlength: 40 },
     medicalAidName: { type: String, trim: true, maxlength: 80 },
     medicalAidNumber: { type: String, trim: true, maxlength: 60 },
+    medicalAidSuffix: { type: String, trim: true, maxlength: 10 },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true }
