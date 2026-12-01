@@ -5,13 +5,14 @@ import SignIn from './admin/SignIn.jsx';
 import ChangePassword from './admin/ChangePassword.jsx';
 import Requests from './admin/Requests.jsx';
 import StaffAccounts from './admin/StaffAccounts.jsx';
+import DayRegister from './admin/DayRegister.jsx';
 
 // Staff page. Each staff member signs in with their own account; what they
 // can see depends on their role (manager, receptionist or doctor).
 export default function Admin() {
   usePageTitle('Staff');
   const [state, setState] = useState({ loading: true, user: null, needsSetup: false, error: '' });
-  const [tab, setTab] = useState('requests');
+  const [tab, setTab] = useState('');
 
   useEffect(() => {
     (async () => {
@@ -35,7 +36,7 @@ export default function Admin() {
   function signedIn({ token, user }) {
     saveToken(token);
     setState({ loading: false, user, needsSetup: false, error: '' });
-    setTab('requests');
+    setTab('');
   }
 
   async function signOut() {
@@ -64,10 +65,12 @@ export default function Admin() {
   }
 
   const tabs = [
+    can(user, 'register.view') && ['register', 'Day register'],
     can(user, 'requests.view') && ['requests', 'Website requests'],
     can(user, 'users.manage') && ['staff', 'Staff accounts'],
     ['account', 'My account'],
   ].filter(Boolean);
+  const current = tabs.some(([id]) => id === tab) ? tab : tabs[0][0];
 
   return (
     <section className="section">
@@ -83,13 +86,14 @@ export default function Admin() {
         </div>
         <nav className="filters admin-tabs" aria-label="Staff sections">
           {tabs.map(([id, label]) => (
-            <button key={id} className={`chip ${tab === id ? 'active' : ''}`} aria-current={tab === id ? 'page' : undefined}
+            <button key={id} className={`chip ${current === id ? 'active' : ''}`} aria-current={current === id ? 'page' : undefined}
               onClick={() => setTab(id)}>{label}</button>
           ))}
         </nav>
-        {tab === 'requests' && can(user, 'requests.view') && <Requests />}
-        {tab === 'staff' && can(user, 'users.manage') && <StaffAccounts me={user} />}
-        {tab === 'account' && (
+        {current === 'register' && <DayRegister user={user} />}
+        {current === 'requests' && <Requests />}
+        {current === 'staff' && <StaffAccounts me={user} />}
+        {current === 'account' && (
           <div className="narrow">
             <ChangePassword onChanged={updateUser} />
           </div>

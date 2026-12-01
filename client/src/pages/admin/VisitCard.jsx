@@ -1,0 +1,159 @@
+import { useState } from 'react';
+import { staffApi, can } from './session.js';
+import { PAY_METHODS, CLAIM_STATUSES, VISIT_REASONS, fmt } from './money.js';
+
+// Mirrors the server rule: managers can change anything; others only what
+// they entered themselves, on the same day.
+export function mayChange(user, doc, today) {
+  if (can(user, 'records.change')) return true;
+  const by = doc.createdBy?._id || doc.createdBy;
+  return by === user._id && doc.createdAt && dayInHarare(doc.createdAt) === today;
+}
+const dayInHarare = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Harare', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d));
+
+export default function VisitCard({ visit, user, today, onChange, onRemoved, onlyPaymentsOn }) {
+  const v = visit;
+  const m = v.money;
+  const aid = v.medicalAid || {};
+  const hasAid = aid.name && aid.claimAmount > 0;
+  const [paying, setPaying] = useState(false);
+  const [pay, setPay] = useState({ amount: '', method: 'cash' });
+  const [partAmount, setPartAmount] = useState('');
+  const [askPart, setAskPart] = useState(false);
+  const [error, setError] = useState('');
+
+  async function run(fn) {
+    setError('');
+    try { return await fn(); } catch (err) { setError(err.message); return null; }
+  }
+
+  async function addPayment(e) {
+    e.preventDefault();
+    const updated = await run(() => staffApi(`/visits/${v._id}/payments`, { method: 'POST', body: { amount: Number(pay.amount), method: pay.method } }));
+    if (updated) { onChange(updated); setPaying(false); setPay({ amount: '', method: 'cash' }); }
+  }
+
+  async function setClaim(status, amountReceived) {
+    if (status === 'part_paid' && amountReceived === undefined) { setAskPart(true); return; }
+    const updated = await run(() => staffApi(`/visits/${v._id}/claim`, { method: 'PATCH', body: { status, amountReceived } }));
+    if (updated) { onChange(updated); setAskPart(false); setPartAmount(''); }
+  }
+
+  async function removePayment(p) {
+    const updated = await run(() => staffApi(`/visits/${v._id}/payments/${p._id}`, { method: 'DELETE' }));
+    if (updated) onChange(updated);
+  }
+
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  async function removeVisit() {
+    const ok = await run(() => staffApi(`/visits/${v._id}`, { method: 'DELETE' }));
+    if (ok) onRemoved(v._id);
+  }
+
+  const payments = onlyPaymentsOn ? v.payments.filter((p) => p.day === onlyPaymentsOn) : v.payments;
+  const status = m.patientOwes > 0 ? 'owes' : 'settled';
+
+  return (
+    <article className={`card admin-item visit visit-${status}`}>
+      <div className="admin-item-head">
+        <h3>
+          {v.patient?.name || 'Unknown patient'}
+          {v.patient?.fileNumber && <span className="muted small"> · File {v.patient.fileNumber}</span>}
+          {v.isNewPatient && <span className="tag-new">New</span>}
+        </h3>
+        <span className={`pill ${status}`}>{m.patientOwes > 0 ? `Owes ${fmt(m.patientOwes, v.currency)}` : 'Settled'}</span>
+      </div>
+      <p className="muted small">
+        {VISIT_REASONS[v.reason]}{onlyPaymentsOn && ` · visit on ${v.day}`} · entered by {v.createdBy?.name || 'staff'}
+        {v.notes && <> · {v.notes}</>}
+      </p>
+      <dl>
+        <dt>Fee</dt><dd>{fmt(v.fee, v.currency)}</dd>
+        {hasAid && (
+          <>
+            <dt>Medical aid</dt>
+            <dd>
+              {aid.name}{aid.memberNumber && ` (${aid.memberNumber})`}: {fmt(aid.claimAmount, v.currency)}
+              <div className="claim-row">
+                {can(user, 'payments.record') ? (
+                  <select aria-label="Claim status" value={askPart ? 'part_paid' : aid.status} onChange={(e) => setClaim(e.target.value)}>
+                    {Object.entries(CLAIM_STATUSES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                  </select>
+                ) : <span>{CLAIM_STATUSES[aid.status]}</span>}
+                {aid.status === 'part_paid' && !askPart && <span className="muted small">received {fmt(aid.amountReceived, v.currency)}</span>}
+                {m.aidOutstanding > 0 && <span className="muted small">still due from aid {fmt(m.aidOutstanding, v.currency)}</span>}
+              </div>
+              {askPart && (
+                <form className="inline-form" onSubmit={(e) => { e.preventDefault(); setClaim('part_paid', Number(partAmount)); }}>
+                  <label className="field">
+                    <span>Amount the aid paid</span>
+                    <input type="number" inputMode="decimal" min="0.01" step="0.01" max={aid.claimAmount} value={partAmount}
+                      onChange={(e) => setPartAmount(e.target.value)} required autoFocus />
+                  </label>
+                  <button className="btn btn-primary">Save</button>
+                  <button type="button" className="btn btn-ghost" onClick={() => setAskPart(false)}>Cancel</button>
+                </form>
+              )}
+            </dd>
+          </>
+        )}
+        <dt>Patient pays</dt><dd>{fmt(m.patientShare, v.currency)}</dd>
+        <dt>{onlyPaymentsOn ? 'Paid this day' : 'Payments'}</dt>
+        <dd>
+          {payments.length === 0 ? <span className="muted">None yet</span> : (
+            <ul className="pay-list">
+              {payments.map((p) => (
+                <li key={p._id}>
+                  {fmt(p.amount, v.currency)} {PAY_METHODS[p.method]}
+                  {p.day !== v.day && !onlyPaymentsOn && <span className="muted small"> on {p.day}</span>}
+                  {mayChange(user, p, today) && (
+                    <button type="button" className="link-btn" onClick={() => removePayment(p)} aria-label="Remove this payment">Remove</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </dd>
+      </dl>
+
+      {error && <p className="error" role="alert">{error}</p>}
+
+      {!onlyPaymentsOn && (
+        <div className="admin-actions staff-actions">
+          {can(user, 'payments.record') && m.patientOwes > 0 && !paying && (
+            <button className="btn btn-ghost" onClick={() => setPaying(true)}>Record a payment</button>
+          )}
+          {mayChange(user, v, today) && !confirmDelete && (
+            <button className="btn btn-ghost subtle" onClick={() => setConfirmDelete(true)}>Remove visit</button>
+          )}
+          {confirmDelete && (
+            <>
+              <span className="small">Remove this visit and its payments?</span>
+              <button className="btn btn-danger" onClick={removeVisit}>Yes, remove</button>
+              <button className="btn btn-ghost" onClick={() => setConfirmDelete(false)}>Keep it</button>
+            </>
+          )}
+        </div>
+      )}
+
+      {paying && (
+        <form className="inline-form" onSubmit={addPayment}>
+          <label className="field">
+            <span>Amount ({v.currency})</span>
+            <input type="number" inputMode="decimal" min="0.01" step="0.01" max={m.patientOwes} value={pay.amount}
+              onChange={(e) => setPay((s) => ({ ...s, amount: e.target.value }))} required autoFocus />
+          </label>
+          <label className="field">
+            <span>Paid by</span>
+            <select value={pay.method} onChange={(e) => setPay((s) => ({ ...s, method: e.target.value }))}>
+              {Object.entries(PAY_METHODS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </label>
+          <button className="btn btn-primary">Save payment</button>
+          <button type="button" className="btn btn-ghost" onClick={() => setPaying(false)}>Cancel</button>
+          {v.day !== today && <p className="muted small full">This payment counts towards today's takings ({today}).</p>}
+        </form>
+      )}
+    </article>
+  );
+}

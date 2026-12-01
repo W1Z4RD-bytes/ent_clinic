@@ -28,9 +28,9 @@ export function staffApi(path, { body, ...opts } = {}) {
 export const ROLE_LABELS = { manager: 'Manager', receptionist: 'Receptionist', doctor: 'Doctor' };
 
 export const ROLE_HELP = {
-  manager: 'Everything, including reports, deleting records and managing staff accounts.',
-  receptionist: 'Records visits and payments, sees the day list and who owes. No reports or deleting.',
-  doctor: 'Views patients, visits, surgeries and reports, and opens surgery accounts. No money entry.',
+  manager: 'Everything: visits, payments, expenses, cash drawings, salaries, reports, correcting any record and managing staff accounts.',
+  receptionist: "Records visits, payments, medical aid claims and expenses. Can only correct their own entries on the same day. Doesn't see salaries or reports.",
+  doctor: 'Views the day register: patients, visits and payments. Does not enter money or see expenses.',
 };
 
 export const can = (user, permission) => Boolean(user?.permissions?.includes(permission));

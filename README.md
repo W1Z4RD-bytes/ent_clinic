@@ -51,6 +51,9 @@ Staff sign-in (send header `Authorization: Bearer <token>` from login):
 - `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/password`
 - Any staff role: `GET /api/appointments`, `GET /api/referrals`, `PATCH .../:id` with `{ "status": "contacted" }`
 - Manager only: `GET/POST /api/users`, `PATCH /api/users/:id` (name, role, `active`, temporary `password`)
+- Register: `GET /api/register?day=YYYY-MM-DD`, `GET /api/patients?q=`, `PATCH /api/patients/:id`, `GET /api/medical-aids`
+- Visits: `POST /api/visits`, `PATCH/DELETE /api/visits/:id`, `PATCH /api/visits/:id/claim`, `POST /api/visits/:id/payments`, `DELETE /api/visits/:id/payments/:paymentId`
+- Money out: `POST /api/expenses` (`kind`: expense, drawing or salary), `DELETE /api/expenses/:id`
 
 Content editing (a signed-in manager, or header `x-admin-key: <ADMIN_KEY>` for scripts):
 - `PUT /api/settings`, and `POST/PUT/DELETE` on `/api/services`, `/api/team`, `/api/articles`
@@ -65,11 +68,13 @@ See [docs/GO-LIVE.md](docs/GO-LIVE.md): MongoDB Atlas + one Render service (`ren
 
 | Role | Can do |
 |---|---|
-| Manager | Everything, including managing staff accounts and editing site content |
-| Receptionist | Website booking requests and referrals (patient register and payments coming next) |
-| Doctor | Website booking requests and referrals (patients, surgeries and reports coming next) |
+| Manager | Everything: day register, payments, expenses, cash drawings, salaries, correcting any record, staff accounts, site content |
+| Receptionist | Day register: records visits, patient payments, medical aid claim progress and expenses. Can only correct or remove their own entries on the same day. Never sees salaries |
+| Doctor | Views the day register (patients, visits, payments). No money entry and no expenses |
 
 The roles are defined in `server/src/lib/permissions.js`.
+
+**Day register** (first tab): pick a day to see patients seen (and how many were new), money in by method (cash, EcoCash, bank, swipe, medical aid) and money out (expenses, cash drawings, and salaries for managers only). USD and ZiG are always kept apart, never converted. Each visit records the fee, any medical aid claim (not claimed, submitted, paid, part paid or rejected) and the patient's payments; a rejected claim moves that amount onto what the patient owes. A payment for an earlier visit counts towards the day it was received. Days use Harare time (`CLINIC_TZ` to change).
 
 **First time:** open `/admin`. With no accounts yet it asks for the setup key (`ADMIN_KEY`) and creates the first manager. After that the setup key only works for content scripts.
 

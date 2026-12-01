@@ -1,7 +1,6 @@
 // What each staff role is allowed to do. The server checks these on every
 // staff request; the staff page uses the same list to show or hide screens.
-// Later features (patient register, surgery accounts, expenses, reports) add
-// their permissions here.
+// Later features (surgery accounts, reports) add their permissions here.
 export const ROLES = ['manager', 'receptionist', 'doctor'];
 
 export const ROLE_LABELS = {
@@ -11,9 +10,18 @@ export const ROLE_LABELS = {
 };
 
 const PERMISSIONS = {
-  manager: ['requests.view', 'users.manage', 'content.edit'],
-  receptionist: ['requests.view'],
-  doctor: ['requests.view'],
+  manager: [
+    'requests.view', 'users.manage', 'content.edit',
+    'register.view', 'visits.record', 'payments.record',
+    'expenses.view', 'expenses.record', 'drawings.record', 'salaries.manage',
+    'records.change',
+  ],
+  receptionist: [
+    'requests.view',
+    'register.view', 'visits.record', 'payments.record',
+    'expenses.view', 'expenses.record',
+  ],
+  doctor: ['requests.view', 'register.view'],
 };
 
 export function permissionsFor(role) {
@@ -22,4 +30,19 @@ export function permissionsFor(role) {
 
 export function can(user, permission) {
   return Boolean(user) && permissionsFor(user.role).includes(permission);
+}
+
+// Managers can correct or remove any record. Other staff can only correct
+// or remove what they entered themselves, on the same day.
+export function canChange(user, doc, today) {
+  if (can(user, 'records.change')) return true;
+  return Boolean(doc?.createdBy) && String(doc.createdBy) === String(user._id)
+    && doc.createdAt && dayOf(doc.createdAt) === today;
+}
+
+// The clinic's calendar day (Harare time) as YYYY-MM-DD.
+export const CLINIC_TZ = process.env.CLINIC_TZ || 'Africa/Harare';
+export function dayOf(date) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: CLINIC_TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(new Date(date));
 }

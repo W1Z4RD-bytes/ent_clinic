@@ -8,6 +8,7 @@ import contentRoutes from './routes/content.js';
 import requestRoutes from './routes/requests.js';
 import authRoutes from './routes/auth.js';
 import userRoutes from './routes/users.js';
+import registerRoutes from './routes/register.js';
 
 export function createApp() {
   const app = express();
@@ -33,6 +34,7 @@ export function createApp() {
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api', authRoutes);
   app.use('/api', userRoutes);
+  app.use('/api', registerRoutes);
   app.use('/api', contentRoutes);
   app.use('/api', requestRoutes);
 
