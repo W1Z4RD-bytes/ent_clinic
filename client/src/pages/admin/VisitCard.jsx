@@ -11,8 +11,11 @@ export function mayChange(user, doc, today) {
 }
 const dayInHarare = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Harare', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d));
 
-export default function VisitCard({ visit, user, today, onChange, onRemoved, onlyPaymentsOn }) {
+// A visit or a surgery account, with its claim and payments.
+export default function VisitCard({ visit, kind = 'visit', user, today, onChange, onRemoved, onlyPaymentsOn }) {
   const v = visit;
+  const base = `/${kind === 'surgery' ? 'surgeries' : 'visits'}/${v._id}`;
+  const changePerm = kind === 'surgery' ? 'surgery.open' : 'visits.record';
   const m = v.money;
   const aid = v.medicalAid || {};
   const hasAid = aid.name && aid.claimAmount > 0;
@@ -29,29 +32,30 @@ export default function VisitCard({ visit, user, today, onChange, onRemoved, onl
 
   async function addPayment(e) {
     e.preventDefault();
-    const updated = await run(() => staffApi(`/visits/${v._id}/payments`, { method: 'POST', body: { amount: Number(pay.amount), method: pay.method } }));
+    const updated = await run(() => staffApi(`${base}/payments`, { method: 'POST', body: { amount: Number(pay.amount), method: pay.method } }));
     if (updated) { onChange(updated); setPaying(false); setPay({ amount: '', method: 'cash' }); }
   }
 
   async function setClaim(status, amountReceived) {
     if (status === 'part_paid' && amountReceived === undefined) { setAskPart(true); return; }
-    const updated = await run(() => staffApi(`/visits/${v._id}/claim`, { method: 'PATCH', body: { status, amountReceived } }));
+    const updated = await run(() => staffApi(`${base}/claim`, { method: 'PATCH', body: { status, amountReceived } }));
     if (updated) { onChange(updated); setAskPart(false); setPartAmount(''); }
   }
 
   async function removePayment(p) {
-    const updated = await run(() => staffApi(`/visits/${v._id}/payments/${p._id}`, { method: 'DELETE' }));
+    const updated = await run(() => staffApi(`${base}/payments/${p._id}`, { method: 'DELETE' }));
     if (updated) onChange(updated);
   }
 
   const [confirmDelete, setConfirmDelete] = useState(false);
   async function removeVisit() {
-    const ok = await run(() => staffApi(`/visits/${v._id}`, { method: 'DELETE' }));
+    const ok = await run(() => staffApi(base, { method: 'DELETE' }));
     if (ok) onRemoved(v._id);
   }
 
   const payments = onlyPaymentsOn ? v.payments.filter((p) => p.day === onlyPaymentsOn) : v.payments;
   const status = m.patientOwes > 0 ? 'owes' : 'settled';
+  const aidDue = m.aidOutstanding > 0;
 
   return (
     <article className={`card admin-item visit visit-${status}`}>
@@ -61,14 +65,19 @@ export default function VisitCard({ visit, user, today, onChange, onRemoved, onl
           {v.patient?.fileNumber && <span className="muted small"> · File {v.patient.fileNumber}</span>}
           {v.isNewPatient && <span className="tag-new">New</span>}
         </h3>
-        <span className={`pill ${status}`}>{m.patientOwes > 0 ? `Owes ${fmt(m.patientOwes, v.currency)}` : 'Settled'}</span>
+        <span className={`pill ${status}`}>
+          {m.patientOwes > 0 ? `Owes ${fmt(m.patientOwes, v.currency)}` : aidDue ? 'Patient paid up' : 'Settled'}
+        </span>
       </div>
       <p className="muted small">
-        {VISIT_REASONS[v.reason]}{onlyPaymentsOn && ` · visit on ${v.day}`} · entered by {v.createdBy?.name || 'staff'}
+        {kind === 'surgery'
+          ? <><strong>{v.procedure}</strong> · surgery {v.day}{v.hospital && ` at ${v.hospital}`}{v.surgeon && ` · ${v.surgeon}`}</>
+          : <>{VISIT_REASONS[v.reason]}{onlyPaymentsOn && ` · visit on ${v.day}`}</>}
+        {' '}· entered by {v.createdBy?.name || 'staff'}
         {v.notes && <> · {v.notes}</>}
       </p>
       <dl>
-        <dt>Fee</dt><dd>{fmt(v.fee, v.currency)}</dd>
+        <dt>{kind === 'surgery' ? 'Total fee' : 'Fee'}</dt><dd>{fmt(v.fee, v.currency)}</dd>
         {hasAid && (
           <>
             <dt>Medical aid</dt>
@@ -97,7 +106,7 @@ export default function VisitCard({ visit, user, today, onChange, onRemoved, onl
             </dd>
           </>
         )}
-        <dt>Patient pays</dt><dd>{fmt(m.patientShare, v.currency)}</dd>
+        <dt>{kind === 'surgery' ? 'Copayment' : 'Patient pays'}</dt><dd>{fmt(m.patientShare, v.currency)}</dd>
         <dt>{onlyPaymentsOn ? 'Paid this day' : 'Payments'}</dt>
         <dd>
           {payments.length === 0 ? <span className="muted">None yet</span> : (
@@ -123,12 +132,12 @@ export default function VisitCard({ visit, user, today, onChange, onRemoved, onl
           {can(user, 'payments.record') && m.patientOwes > 0 && !paying && (
             <button className="btn btn-ghost" onClick={() => setPaying(true)}>Record a payment</button>
           )}
-          {mayChange(user, v, today) && !confirmDelete && (
-            <button className="btn btn-ghost subtle" onClick={() => setConfirmDelete(true)}>Remove visit</button>
+          {can(user, changePerm) && mayChange(user, v, today) && !confirmDelete && (
+            <button className="btn btn-ghost subtle" onClick={() => setConfirmDelete(true)}>Remove {kind === 'surgery' ? 'surgery account' : 'visit'}</button>
           )}
           {confirmDelete && (
             <>
-              <span className="small">Remove this visit and its payments?</span>
+              <span className="small">Remove this {kind === 'surgery' ? 'surgery account' : 'visit'} and its payments?</span>
               <button className="btn btn-danger" onClick={removeVisit}>Yes, remove</button>
               <button className="btn btn-ghost" onClick={() => setConfirmDelete(false)}>Keep it</button>
             </>

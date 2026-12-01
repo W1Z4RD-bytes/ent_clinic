@@ -6,6 +6,8 @@ import ChangePassword from './admin/ChangePassword.jsx';
 import Requests from './admin/Requests.jsx';
 import StaffAccounts from './admin/StaffAccounts.jsx';
 import DayRegister from './admin/DayRegister.jsx';
+import Surgeries from './admin/Surgeries.jsx';
+import WhoOwes from './admin/WhoOwes.jsx';
 
 // Staff page. Each staff member signs in with their own account; what they
 // can see depends on their role (manager, receptionist or doctor).
@@ -66,6 +68,8 @@ export default function Admin() {
 
   const tabs = [
     can(user, 'register.view') && ['register', 'Day register'],
+    can(user, 'surgery.view') && ['surgeries', 'Surgeries'],
+    can(user, 'owing.view') && ['owing', 'Who owes'],
     can(user, 'requests.view') && ['requests', 'Website requests'],
     can(user, 'users.manage') && ['staff', 'Staff accounts'],
     ['account', 'My account'],
@@ -91,6 +95,8 @@ export default function Admin() {
           ))}
         </nav>
         {current === 'register' && <DayRegister user={user} />}
+        {current === 'surgeries' && <Surgeries user={user} />}
+        {current === 'owing' && <WhoOwes user={user} />}
         {current === 'requests' && <Requests />}
         {current === 'staff' && <StaffAccounts me={user} />}
         {current === 'account' && (

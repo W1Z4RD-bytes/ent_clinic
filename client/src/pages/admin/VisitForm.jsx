@@ -1,45 +1,31 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import FormField from '../../components/FormField.jsx';
 import { staffApi } from './session.js';
-import { CURRENCIES, PAY_METHODS, VISIT_REASONS, fmt } from './money.js';
+import PatientPicker, { EMPTY_PICK, pickToBody } from './PatientPicker.jsx';
+import { CURRENCIES, PAY_METHODS, VISIT_REASONS, fmt, todayHarare } from './money.js';
 
-// Record one patient visit: find or add the patient, the fee, any medical aid
-// claim, and what they paid today.
+// Record a patient visit (kind="visit") or open a surgery account
+// (kind="surgery"): the patient, the fee, any medical aid claim, and what
+// they paid today.
 const EMPTY = {
   reason: 'consultation', notes: '', currency: 'USD', fee: '',
+  procedure: '', hospital: '', surgeon: '', surgeryDay: '',
   useAid: false, aidName: '', aidNumber: '', aidSuffix: '', claimAmount: '',
   paidNow: '', method: 'cash',
 };
 
-export default function VisitForm({ day, aids, onSaved, onCancel }) {
-  const [query, setQuery] = useState('');
-  const [matches, setMatches] = useState([]);
-  const [patient, setPatient] = useState(null); // chosen existing patient
-  const [isNew, setIsNew] = useState(false);
-  const [newPatient, setNewPatient] = useState({ name: '', fileNumber: '', phone: '' });
-  const [form, setForm] = useState(EMPTY);
+export default function VisitForm({ kind = 'visit', day, aids, onSaved, onCancel }) {
+  const isSurgery = kind === 'surgery';
+  const [pick, setPick] = useState(EMPTY_PICK);
+  const [form, setForm] = useState(() => ({ ...EMPTY, surgeryDay: todayHarare() }));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
-  const setNew = (k) => (e) => setNewPatient((p) => ({ ...p, [k]: e.target.value }));
 
-  useEffect(() => {
-    if (patient || isNew || query.trim().length < 2) { setMatches([]); return undefined; }
-    const t = setTimeout(() => {
-      staffApi(`/patients?q=${encodeURIComponent(query.trim())}`).then(setMatches).catch(() => setMatches([]));
-    }, 250);
-    return () => clearTimeout(t);
-  }, [query, patient, isNew]);
-
-  function choose(p) {
-    setPatient(p);
-    setMatches([]);
-    if (p.medicalAidName) setForm((f) => ({ ...f, useAid: true, aidName: p.medicalAidName, aidNumber: p.medicalAidNumber || '', aidSuffix: p.medicalAidSuffix || '' }));
-  }
-
-  function startNew() {
-    setIsNew(true);
-    setNewPatient((p) => ({ ...p, name: query.trim() }));
+  function chosen(p) {
+    if (p.medicalAidName) {
+      setForm((f) => ({ ...f, useAid: true, aidName: p.medicalAidName, aidNumber: p.medicalAidNumber || '', aidSuffix: p.medicalAidSuffix || '' }));
+    }
   }
 
   const fee = Number(form.fee) || 0;
@@ -50,20 +36,22 @@ export default function VisitForm({ day, aids, onSaved, onCancel }) {
   async function submit(e) {
     e.preventDefault();
     setError('');
-    if (!patient && !isNew) return setError('Find the patient, or add them as a new patient');
+    if (!pick.patient && !pick.isNew) return setError('Find the patient, or add them as a new patient');
     setBusy(true);
     try {
-      const visit = await staffApi('/visits', {
-        method: 'POST',
-        body: {
-          day,
-          ...(patient ? { patientId: patient._id } : { patient: newPatient }),
-          reason: form.reason, notes: form.notes, currency: form.currency, fee,
-          medicalAid: form.useAid ? { name: form.aidName, memberNumber: form.aidNumber, memberSuffix: form.aidSuffix, claimAmount: claim } : undefined,
-          payment: paidNow > 0 ? { amount: paidNow, method: form.method } : undefined,
-        },
-      });
-      onSaved(visit);
+      const common = {
+        ...pickToBody(pick),
+        notes: form.notes, currency: form.currency, fee,
+        medicalAid: form.useAid ? { name: form.aidName, memberNumber: form.aidNumber, memberSuffix: form.aidSuffix, claimAmount: claim } : undefined,
+        payment: paidNow > 0 ? { amount: paidNow, method: form.method } : undefined,
+      };
+      const saved = isSurgery
+        ? await staffApi('/surgeries', {
+          method: 'POST',
+          body: { ...common, day: form.surgeryDay, procedure: form.procedure, hospital: form.hospital, surgeon: form.surgeon },
+        })
+        : await staffApi('/visits', { method: 'POST', body: { ...common, day, reason: form.reason } });
+      onSaved(saved);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -73,52 +61,34 @@ export default function VisitForm({ day, aids, onSaved, onCancel }) {
 
   return (
     <form className="card form register-form" onSubmit={submit}>
-      <h3>Add a patient visit</h3>
+      <h3>{isSurgery ? 'Open a surgery account' : 'Add a patient visit'}</h3>
 
-      {!patient && !isNew && (
-        <div className="patient-search">
-          <FormField label="Find the patient (name, file number or phone)" name="patient-search" value={query}
-            onChange={(e) => setQuery(e.target.value)} autoComplete="off" autoFocus />
-          {matches.length > 0 && (
-            <ul className="match-list">
-              {matches.map((p) => (
-                <li key={p._id}>
-                  <button type="button" onClick={() => choose(p)}>
-                    <strong>{p.name}</strong>
-                    <span className="muted small">{[p.fileNumber && `File ${p.fileNumber}`, p.phone, p.medicalAidName].filter(Boolean).join(' · ')}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <button type="button" className="btn btn-ghost" onClick={startNew}>New patient</button>
-        </div>
-      )}
+      <PatientPicker value={pick} onChange={(v) => { setPick(v); if (!v.patient) setForm((f) => ({ ...f, useAid: false, aidName: '', aidNumber: '', aidSuffix: '' })); }} onChosen={chosen} />
 
-      {patient && (
-        <p className="chosen">
-          <strong>{patient.name}</strong>{patient.fileNumber && <span className="muted"> · File {patient.fileNumber}</span>}
-          {' '}<button type="button" className="link-btn" onClick={() => { setPatient(null); setForm(EMPTY); }}>Change</button>
-        </p>
-      )}
-
-      {isNew && (
-        <fieldset className="form-grid">
-          <legend>New patient <button type="button" className="link-btn" onClick={() => setIsNew(false)}>Search instead</button></legend>
-          <FormField label="Full name" name="np-name" value={newPatient.name} onChange={setNew('name')} required />
-          <FormField label="File number" name="np-file" value={newPatient.fileNumber} onChange={setNew('fileNumber')} />
-          <FormField label="Phone" name="np-phone" type="tel" value={newPatient.phone} onChange={setNew('phone')} />
-        </fieldset>
-      )}
+      {isSurgery ? (
+        <>
+          <div className="form-grid">
+            <FormField label="Procedure" name="s-procedure" value={form.procedure} onChange={set('procedure')} required maxLength={160} />
+            <FormField label="Date of surgery" name="s-day" type="date" value={form.surgeryDay} onChange={set('surgeryDay')} required />
+          </div>
+          <div className="form-grid">
+            <FormField label="Hospital (optional)" name="s-hospital" value={form.hospital} onChange={set('hospital')} maxLength={120} />
+            <FormField label="Surgeon (optional)" name="s-surgeon" value={form.surgeon} onChange={set('surgeon')} maxLength={120} />
+          </div>
+        </>
+      ) : null}
 
       <div className="form-grid">
-        <FormField label="Reason" name="v-reason" as="select" value={form.reason} onChange={set('reason')}>
-          {Object.entries(VISIT_REASONS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </FormField>
+        {!isSurgery && (
+          <FormField label="Reason" name="v-reason" as="select" value={form.reason} onChange={set('reason')}>
+            {Object.entries(VISIT_REASONS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </FormField>
+        )}
         <FormField label="Currency" name="v-currency" as="select" value={form.currency} onChange={set('currency')}>
           {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </FormField>
-        <FormField label="Fee" name="v-fee" type="number" inputMode="decimal" min="0" step="0.01" value={form.fee} onChange={set('fee')} required />
+        <FormField label={isSurgery ? 'Total fee' : 'Fee'} name="v-fee" type="number" inputMode="decimal" min="0" step="0.01"
+          value={form.fee} onChange={set('fee')} required />
       </div>
 
       <label className="check">
@@ -133,19 +103,19 @@ export default function VisitForm({ day, aids, onSaved, onCancel }) {
             <FormField label="Suffix" name="v-aid-suffix" value={form.aidSuffix} onChange={set('aidSuffix')} maxLength={10}
               placeholder="00" title="00 for the main member, 01, 02 and so on for dependants" />
           </div>
-          <FormField label="Amount to claim from aid" name="v-claim" type="number" inputMode="decimal" min="0" step="0.01" max={fee || undefined}
-            value={form.claimAmount} onChange={set('claimAmount')} required />
+          <FormField label={isSurgery ? 'Medical aid portion' : 'Amount to claim from aid'} name="v-claim" type="number" inputMode="decimal"
+            min="0" step="0.01" max={fee || undefined} value={form.claimAmount} onChange={set('claimAmount')} required />
         </div>
       )}
 
       <p className="muted small">
-        Patient pays: <strong>{fmt(patientShare, form.currency)}</strong>
+        {isSurgery ? 'Copayment' : 'Patient pays'}: <strong>{fmt(patientShare, form.currency)}</strong>
         {form.useAid && claim > 0 && <> · Medical aid pays: {fmt(claim, form.currency)}</>}
       </p>
 
       <div className="form-grid">
-        <FormField label="Patient paid today" name="v-paid" type="number" inputMode="decimal" min="0" step="0.01" max={patientShare}
-          value={form.paidNow} onChange={set('paidNow')} placeholder="0.00" />
+        <FormField label={isSurgery ? 'Deposit paid today' : 'Patient paid today'} name="v-paid" type="number" inputMode="decimal"
+          min="0" step="0.01" max={patientShare} value={form.paidNow} onChange={set('paidNow')} placeholder="0.00" />
         <FormField label="Paid by" name="v-method" as="select" value={form.method} onChange={set('method')}>
           {Object.entries(PAY_METHODS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </FormField>
@@ -158,7 +128,7 @@ export default function VisitForm({ day, aids, onSaved, onCancel }) {
 
       {error && <p className="error" role="alert">{error}</p>}
       <div className="admin-actions">
-        <button className="btn btn-primary" disabled={busy}>Save visit</button>
+        <button className="btn btn-primary" disabled={busy}>{isSurgery ? 'Open account' : 'Save visit'}</button>
         <button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button>
       </div>
     </form>

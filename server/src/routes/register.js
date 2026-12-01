@@ -2,10 +2,15 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import Patient from '../models/Patient.js';
 import Visit, { VISIT_REASONS } from '../models/Visit.js';
+import Surgery from '../models/Surgery.js';
 import Expense, { EXPENSE_KINDS, EXPENSE_CATEGORIES } from '../models/Expense.js';
 import { requireStaff } from '../middleware/auth.js';
 import { can, canChange, dayOf } from '../lib/permissions.js';
-import { CURRENCIES, PAY_METHODS, CLAIM_STATUSES, isDay, round2, zeroTotals } from '../lib/money.js';
+import { CURRENCIES, PAY_METHODS, isDay, round2, zeroTotals } from '../lib/money.js';
+import {
+  accountMoney, present, populateAccount, readMedicalAid, checkAccountMoney, resolvePatient, isHttpError,
+  staffName, PATIENT_FIELDS, pick,
+} from '../lib/accounts.js';
 
 // The daily register: patients seen, what they paid, medical aid claims,
 // and money out (expenses, cash drawings and, for managers only, salaries).
@@ -13,45 +18,9 @@ const router = Router();
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 const today = () => dayOf(new Date());
 const bad = (res, error, status = 400) => res.status(status).json({ error });
+const populateVisit = populateAccount;
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const validId = (id) => mongoose.isValidObjectId(id);
-const sum = (list, f = (x) => x.amount) => round2(list.reduce((t, x) => t + (Number(f(x)) || 0), 0));
-
-// ---- Money worked out for one visit ----
-export function visitMoney(v) {
-  const aid = v.medicalAid || {};
-  const hasAid = Boolean(aid.name) && aid.claimAmount > 0;
-  const aidCovers = hasAid && aid.status !== 'rejected' ? aid.claimAmount : 0;
-  const patientShare = round2(Math.max(0, v.fee - aidCovers));
-  const patientPaid = sum(v.payments || []);
-  const aidOutstanding = !hasAid ? 0
-    : ['not_claimed', 'submitted'].includes(aid.status) ? aid.claimAmount
-      : aid.status === 'part_paid' ? round2(Math.max(0, aid.claimAmount - aid.amountReceived)) : 0;
-  return {
-    patientShare,
-    patientPaid,
-    patientOwes: round2(Math.max(0, patientShare - patientPaid)),
-    aidOutstanding,
-  };
-}
-
-const staffName = (u) => (u && typeof u === 'object' ? { _id: u._id, name: u.name } : u);
-
-function present(v) {
-  const o = typeof v.toObject === 'function' ? v.toObject() : v;
-  return {
-    ...o,
-    createdBy: staffName(o.createdBy),
-    payments: (o.payments || []).map((p) => ({ ...p, createdBy: staffName(p.createdBy) })),
-    money: visitMoney(o),
-  };
-}
-
-const populateVisit = (q) => q
-  .populate('patient', 'name fileNumber phone medicalAidName medicalAidNumber medicalAidSuffix')
-  .populate('createdBy', 'name')
-  .populate('payments.createdBy', 'name');
-
 // ---- Patients ----
 router.get('/patients', requireStaff('register.view'), wrap(async (req, res) => {
   const q = String(req.query.q || '').trim().slice(0, 60);
@@ -62,24 +31,11 @@ router.get('/patients', requireStaff('register.view'), wrap(async (req, res) => 
 
 // Names already used, to suggest while typing.
 router.get('/medical-aids', requireStaff('register.view'), wrap(async (req, res) => {
-  const [a, b] = await Promise.all([Patient.distinct('medicalAidName'), Visit.distinct('medicalAid.name')]);
-  res.json([...new Set([...a, ...b].filter(Boolean))].sort((x, y) => x.localeCompare(y)));
+  const [a, b, c] = await Promise.all([
+    Patient.distinct('medicalAidName'), Visit.distinct('medicalAid.name'), Surgery.distinct('medicalAid.name'),
+  ]);
+  res.json([...new Set([...a, ...b, ...c].filter(Boolean))].sort((x, y) => x.localeCompare(y)));
 }));
-
-const PATIENT_FIELDS = ['name', 'fileNumber', 'phone', 'medicalAidName', 'medicalAidNumber', 'medicalAidSuffix'];
-const pick = (obj, keys) => Object.fromEntries(keys.filter((k) => obj?.[k] !== undefined).map((k) => [k, typeof obj[k] === 'string' ? obj[k].trim() : obj[k]]));
-
-async function createPatient(data, user) {
-  const fields = pick(data, PATIENT_FIELDS);
-  if (!fields.name) throw Object.assign(new Error("Enter the patient's name"), { status: 400 });
-  if (!fields.fileNumber) delete fields.fileNumber;
-  try {
-    return await Patient.create({ ...fields, createdBy: user._id });
-  } catch (err) {
-    if (err?.code === 11000) throw Object.assign(new Error('Another patient already has that file number'), { status: 409 });
-    throw err;
-  }
-}
 
 router.patch('/patients/:id', requireStaff('visits.record'), wrap(async (req, res) => {
   if (!validId(req.params.id)) return bad(res, 'Patient not found', 404);
@@ -104,10 +60,12 @@ router.get('/register', requireStaff('register.view'), wrap(async (req, res) => 
   if (!isDay(day)) return bad(res, 'Pick a valid date');
   const user = req.user;
 
-  const [visits, laterPayments, aidReceipts, expenses] = await Promise.all([
+  const [visits, laterPayments, aidReceipts, surgeryPayments, surgeryAid, expenses] = await Promise.all([
     populateVisit(Visit.find({ day })).sort({ createdAt: 1 }),
     populateVisit(Visit.find({ day: { $ne: day }, 'payments.day': day })),
     populateVisit(Visit.find({ 'medicalAid.receivedDay': day })),
+    populateAccount(Surgery.find({ 'payments.day': day })),
+    populateAccount(Surgery.find({ 'medicalAid.receivedDay': day })),
     can(user, 'expenses.view')
       ? Expense.find({ day, ...(!can(user, 'salaries.manage') && { kind: { $ne: 'salary' } }) })
         .populate('createdBy', 'name').sort({ createdAt: 1 })
@@ -116,10 +74,10 @@ router.get('/register', requireStaff('register.view'), wrap(async (req, res) => 
 
   // Money in on this day, by method and currency
   const moneyIn = Object.fromEntries([...PAY_METHODS, 'medical_aid'].map((m) => [m, zeroTotals()]));
-  for (const v of [...visits, ...laterPayments]) {
+  for (const v of [...visits, ...laterPayments, ...surgeryPayments]) {
     for (const p of v.payments) if (p.day === day) moneyIn[p.method][v.currency] = round2(moneyIn[p.method][v.currency] + p.amount);
   }
-  for (const v of aidReceipts) {
+  for (const v of [...aidReceipts, ...surgeryAid]) {
     moneyIn.medical_aid[v.currency] = round2(moneyIn.medical_aid[v.currency] + (v.medicalAid.amountReceived || 0));
   }
   const totalIn = zeroTotals();
@@ -148,7 +106,11 @@ router.get('/register', requireStaff('register.view'), wrap(async (req, res) => 
       const pv = present(v);
       return { ...pv, payments: pv.payments.filter((p) => p.day === day) };
     }),
-    aidReceipts: aidReceipts.map(present),
+    surgeryPayments: surgeryPayments.map((v) => {
+      const pv = present(v);
+      return { ...pv, kind: 'surgery', payments: pv.payments.filter((p) => p.day === day) };
+    }),
+    aidReceipts: [...aidReceipts.map((v) => ({ ...present(v), kind: 'visit' })), ...surgeryAid.map((v) => ({ ...present(v), kind: 'surgery' }))],
     expenses: expenses.map((e) => ({ ...e.toObject(), createdBy: staffName(e.createdBy) })),
     totals: {
       seen: visits.length,
@@ -164,23 +126,6 @@ router.get('/register', requireStaff('register.view'), wrap(async (req, res) => 
 }));
 
 // ---- Visits ----
-function readMedicalAid(body, existing = {}) {
-  const aid = { ...existing };
-  if (body?.name !== undefined) aid.name = String(body.name || '').trim();
-  if (body?.memberNumber !== undefined) aid.memberNumber = String(body.memberNumber || '').trim();
-  if (body?.memberSuffix !== undefined) aid.memberSuffix = String(body.memberSuffix || '').trim();
-  if (body?.claimAmount !== undefined) aid.claimAmount = round2(body.claimAmount);
-  return aid;
-}
-
-function checkVisitMoney({ currency, fee, medicalAid }) {
-  if (!CURRENCIES.includes(currency)) return 'Pick USD or ZiG';
-  if (!(Number(fee) >= 0)) return 'Enter the fee';
-  if (medicalAid?.claimAmount > 0 && !medicalAid.name) return 'Enter the medical aid name';
-  if (medicalAid?.claimAmount > fee) return "The medical aid amount can't be more than the fee";
-  return null;
-}
-
 router.post('/visits', requireStaff('visits.record'), wrap(async (req, res) => {
   const b = req.body || {};
   const day = b.day || today();
@@ -190,24 +135,16 @@ router.post('/visits', requireStaff('visits.record'), wrap(async (req, res) => {
 
   const medicalAid = readMedicalAid(b.medicalAid, { claimAmount: 0, status: 'not_claimed', amountReceived: 0 });
   const fee = round2(b.fee);
-  const problem = checkVisitMoney({ currency: b.currency, fee, medicalAid });
+  const problem = checkAccountMoney({ currency: b.currency, fee, medicalAid });
   if (problem) return bad(res, problem);
 
   const payment = b.payment && Number(b.payment.amount) > 0 ? b.payment : null;
   if (payment && !PAY_METHODS.includes(payment.method)) return bad(res, 'Pick how they paid');
 
   let patient;
-  if (b.patientId) {
-    if (!validId(b.patientId) || !(patient = await Patient.findById(b.patientId))) return bad(res, 'Patient not found', 404);
-  } else {
-    try { patient = await createPatient(b.patient, req.user); } catch (err) { if (err.status) return bad(res, err.message, err.status); throw err; }
-  }
-  if (medicalAid.claimAmount > 0) {
-    // Remember the patient's latest aid details for next time.
-    patient.medicalAidName = medicalAid.name;
-    if (medicalAid.memberNumber) patient.medicalAidNumber = medicalAid.memberNumber;
-    if (medicalAid.memberSuffix) patient.medicalAidSuffix = medicalAid.memberSuffix;
-    await patient.save();
+  try { patient = await resolvePatient(b, medicalAid, req.user); } catch (err) {
+    if (isHttpError(err)) return bad(res, err.message, err.status);
+    throw err;
   }
 
   const isNewPatient = !(await Visit.exists({ patient: patient._id }));
@@ -216,7 +153,7 @@ router.post('/visits', requireStaff('visits.record'), wrap(async (req, res) => {
     currency: b.currency, fee, medicalAid, createdBy: req.user._id,
   });
   if (payment) {
-    const owes = visitMoney(visit).patientOwes;
+    const owes = accountMoney(visit).patientOwes;
     if (round2(payment.amount) > owes) return bad(res, `That's more than the patient owes (${owes} ${b.currency})`);
     visit.payments.push({ day, method: payment.method, amount: payment.amount, createdBy: req.user._id });
   }
@@ -245,11 +182,11 @@ router.patch('/visits/:id', requireStaff('visits.record'), wrap(async (req, res)
   };
   if (next.currency !== v.currency && v.payments.length) return bad(res, "Remove the payments before changing the currency");
   if (next.medicalAid.status === 'paid') next.medicalAid.amountReceived = next.medicalAid.claimAmount;
-  const problem = checkVisitMoney(next);
+  const problem = checkAccountMoney(next);
   if (problem) return bad(res, problem);
   Object.assign(v, pick(b, ['reason', 'notes']), { currency: next.currency, fee: next.fee });
   v.medicalAid = next.medicalAid;
-  if (visitMoney(v).patientPaid > visitMoney(v).patientShare) return bad(res, "The patient has already paid more than that");
+  if (accountMoney(v).patientPaid > accountMoney(v).patientShare) return bad(res, "The patient has already paid more than that");
   await v.save();
   res.json(present(await populateVisit(Visit.findById(v._id))));
 }));
@@ -260,60 +197,6 @@ router.delete('/visits/:id', requireStaff('visits.record'), wrap(async (req, res
   if (!canChange(req.user, v, today())) return bad(res, 'Only a manager can remove this now', 403);
   await Visit.deleteOne({ _id: v._id });
   res.json({ ok: true });
-}));
-
-// Medical aid claim progress: submitted, paid, part paid or rejected.
-router.patch('/visits/:id/claim', requireStaff('payments.record'), wrap(async (req, res) => {
-  const v = await findVisit(req, res);
-  if (!v) return;
-  if (!(v.medicalAid?.name && v.medicalAid.claimAmount > 0)) return bad(res, 'This visit has no medical aid claim');
-  const { status } = req.body || {};
-  if (!CLAIM_STATUSES.includes(status)) return bad(res, 'Pick a claim status');
-  const aid = v.medicalAid;
-  let received = 0;
-  if (status === 'paid') received = aid.claimAmount;
-  if (status === 'part_paid') {
-    received = round2(req.body.amountReceived);
-    if (!(received > 0 && received < aid.claimAmount)) return bad(res, 'Enter how much the medical aid paid (less than the claim)');
-  }
-  const day = req.body.day || today();
-  if (!isDay(day)) return bad(res, 'Pick a valid date');
-  aid.status = status;
-  aid.amountReceived = received;
-  aid.receivedDay = received > 0 ? day : undefined;
-  if (visitMoney(v).patientPaid > visitMoney(v).patientShare) {
-    return bad(res, 'The patient has paid more than their share would be. Remove a patient payment first');
-  }
-  await v.save();
-  res.json(present(await populateVisit(Visit.findById(v._id))));
-}));
-
-// The patient pays (all or part of) what they owe, on any day.
-router.post('/visits/:id/payments', requireStaff('payments.record'), wrap(async (req, res) => {
-  const v = await findVisit(req, res);
-  if (!v) return;
-  const { method, note } = req.body || {};
-  const amount = round2(req.body?.amount);
-  const day = req.body?.day || today();
-  if (!isDay(day) || day > today()) return bad(res, 'Pick a valid date');
-  if (!PAY_METHODS.includes(method)) return bad(res, 'Pick how they paid');
-  if (!(amount > 0)) return bad(res, 'Enter the amount paid');
-  const owes = visitMoney(v).patientOwes;
-  if (amount > owes) return bad(res, `That's more than the patient owes (${owes} ${v.currency})`);
-  v.payments.push({ day, method, amount, note, createdBy: req.user._id });
-  await v.save();
-  res.status(201).json(present(await populateVisit(Visit.findById(v._id))));
-}));
-
-router.delete('/visits/:id/payments/:pid', requireStaff('payments.record'), wrap(async (req, res) => {
-  const v = await findVisit(req, res);
-  if (!v) return;
-  const p = v.payments.id(req.params.pid);
-  if (!p) return bad(res, 'Payment not found', 404);
-  if (!canChange(req.user, p, today())) return bad(res, 'Only a manager can remove this now', 403);
-  p.deleteOne();
-  await v.save();
-  res.json(present(await populateVisit(Visit.findById(v._id))));
 }));
 
 // ---- Money out ----

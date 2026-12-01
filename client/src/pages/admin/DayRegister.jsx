@@ -130,15 +130,26 @@ export default function DayRegister({ user }) {
             </section>
           )}
 
+          {data.surgeryPayments.length > 0 && (
+            <section className="register-section">
+              <h2>Surgery payments</h2>
+              <div className="admin-list">
+                {data.surgeryPayments.map((v) => (
+                  <VisitCard key={v._id} kind="surgery" visit={v} user={user} today={today} onChange={load} onRemoved={load} onlyPaymentsOn={day} />
+                ))}
+              </div>
+            </section>
+          )}
+
           {data.aidReceipts.length > 0 && (
             <section className="register-section">
               <h2>Medical aid payments received</h2>
               <table className="money-table">
-                <thead><tr><th>Patient</th><th>Medical aid</th><th>Visit</th><th className="num">Received</th></tr></thead>
+                <thead><tr><th>Patient</th><th>Medical aid</th><th>For</th><th className="num">Received</th></tr></thead>
                 <tbody>
                   {data.aidReceipts.map((v) => (
                     <tr key={v._id}>
-                      <td>{v.patient?.name}</td><td>{v.medicalAid.name}</td><td>{v.day}</td>
+                      <td>{v.patient?.name}</td><td>{v.medicalAid.name}</td><td>{v.kind === 'surgery' ? `Surgery: ${v.procedure}` : `Visit on ${v.day}`}</td>
                       <td className="num">{fmt(v.medicalAid.amountReceived, v.currency)}</td>
                     </tr>
                   ))}
