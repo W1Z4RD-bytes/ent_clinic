@@ -7,6 +7,7 @@ import { permissionsFor, can, canChange, dayOf, ROLES } from '../../server/src/l
 import { computeReport, computeOwing, shift, daysIn } from '../../server/src/lib/reportMath.js';
 
 const STORE = 'ent-staff-preview-v3';
+const STAFF_PATH = /^\/(auth|users|appointments|referrals|patients|medical-aids|register|visits|expenses|surgeries|owing|reports)(\/|$)/;
 const VISIT_REASONS = ['consultation', 'review', 'procedure', 'other'];
 const EXPENSE_KINDS = ['expense', 'drawing', 'salary'];
 const EXPENSE_CATEGORIES = ['rent', 'utilities', 'supplies', 'equipment', 'maintenance', 'transport', 'fees', 'other'];
@@ -595,6 +596,10 @@ function handle(method, path, q, b, token) {
     db[path.slice(1)].push(doc);
     return { ok: true, id: doc._id };
   }
+
+  // Everything else on the public website (services, team, articles, settings)
+  // is answered by the public preview data.
+  if (!STAFF_PATH.test(path)) return undefined;
 
   const user = db.sessions[token] && userById(db.sessions[token]);
   if (!user || !user.active) fail('Please sign in', 401);
