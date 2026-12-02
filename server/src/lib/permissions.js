@@ -14,7 +14,7 @@ const PERMISSIONS = {
     'register.view', 'visits.record', 'payments.record',
     'surgery.view', 'surgery.open', 'owing.view',
     'expenses.view', 'expenses.record', 'drawings.record', 'salaries.manage',
-    'records.change', 'reports.view', 'reports.finance',
+    'records.change', 'reports.view', 'reports.finance', 'waivers.give',
   ],
   receptionist: [
     'requests.view',

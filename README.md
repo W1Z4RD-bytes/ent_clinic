@@ -54,7 +54,7 @@ Staff sign-in (send header `Authorization: Bearer <token>` from login):
 - Register: `GET /api/register?day=YYYY-MM-DD`, `GET /api/patients?q=`, `PATCH /api/patients/:id`, `GET /api/medical-aids`
 - Visits: `POST /api/visits`, `PATCH/DELETE /api/visits/:id`
 - Surgeries: `GET /api/surgeries?show=upcoming|open|settled|cancelled|all`, `PATCH /api/surgeries/:id/booking` (`day`, `time`, `status`: booked, done or cancelled), `POST /api/surgeries`, `PATCH/DELETE /api/surgeries/:id`, `GET /api/patients/:id/surgeries`
-- Both (`visits` or `surgeries`): `PATCH /api/:kind/:id/claim`, `POST /api/:kind/:id/payments`, `DELETE /api/:kind/:id/payments/:paymentId`
+- Both (`visits` or `surgeries`): `PATCH /api/:kind/:id/claim`, `POST /api/:kind/:id/payments`, `DELETE /api/:kind/:id/payments/:paymentId`, `POST /api/:kind/:id/waivers` (manager), `DELETE /api/:kind/:id/waivers/:waiverId`
 - `GET /api/owing`: everything still owed, with age totals
 - `GET /api/reports?from=YYYY-MM-DD&to=YYYY-MM-DD`: the report (money out and profit only for managers)
 - Money out: `POST /api/expenses` (`kind`: expense, drawing or salary), `DELETE /api/expenses/:id`
@@ -72,7 +72,7 @@ See [docs/GO-LIVE.md](docs/GO-LIVE.md): MongoDB Atlas + one Render service (`ren
 
 | Role | Can do |
 |---|---|
-| Manager | Everything: day register, payments, expenses, cash drawings, salaries, full reports with profit, correcting any record, staff accounts, site content |
+| Manager | Everything: day register, payments, waiving all or part of what a patient owes (with a reason), expenses, cash drawings, salaries, full reports with profit, correcting any record, staff accounts, site content |
 | Receptionist | Day register: records visits, books procedures, takes patient payments (deposits and surgery copayments), medical aid claim progress and expenses. Sees who owes. Can only correct or remove their own entries on the same day. Never sees salaries |
 | Doctor | Views the day register, surgeries, who owes and reports (without money out), books procedures and opens surgery accounts. Doesn't take payments or see expenses |
 

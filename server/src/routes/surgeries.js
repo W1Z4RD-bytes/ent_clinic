@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import Surgery, { SURGERY_STATUSES } from '../models/Surgery.js';
 import { requireStaff } from '../middleware/auth.js';
 import { can, canChange, dayOf } from '../lib/permissions.js';
-import { PAY_METHODS, isDay, round2 } from '../lib/money.js';
+import { PAY_METHODS, isDay, round2, overCovered } from '../lib/money.js';
 import {
   accountMoney, present, populateAccount, readMedicalAid, checkAccountMoney, resolvePatient, isHttpError, pick,
 } from '../lib/accounts.js';
@@ -119,8 +119,7 @@ router.patch('/surgeries/:id', requireStaff('surgery.open'), wrap(async (req, re
   // The date changes through the booking route.
   Object.assign(doc, pick(b, TEXT_FIELDS), { currency: next.currency, fee: next.fee });
   doc.medicalAid = next.medicalAid;
-  const m = accountMoney(doc);
-  if (m.patientPaid > m.patientShare) return bad(res, 'The patient has already paid more than that');
+  if (overCovered(accountMoney(doc))) return bad(res, "The patient's payments and waivers already come to more than that");
   await doc.save();
   res.json(present(await populateAccount(Surgery.findById(doc._id))));
 }));

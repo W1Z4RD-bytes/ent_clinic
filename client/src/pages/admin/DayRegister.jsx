@@ -65,6 +65,13 @@ export default function DayRegister({ user }) {
               <span className="stat-value small-value">{bothCurrencies(t.patientOwes)}</span>
               <span className="muted small">from this day's visits</span>
             </div>
+            {t.waived && CURRENCIES.some((c) => t.waived[c] > 0) && (
+              <div className="stat">
+                <span className="stat-label">Waived</span>
+                <span className="stat-value small-value">{bothCurrencies(t.waived)}</span>
+                <span className="muted small">let off today, not money in</span>
+              </div>
+            )}
             <div className="stat">
               <span className="stat-label">Due from medical aid</span>
               <span className="stat-value small-value">{bothCurrencies(t.aidOutstanding)}</span>

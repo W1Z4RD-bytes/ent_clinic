@@ -42,6 +42,18 @@ export default function VisitCard({ visit, kind = 'visit', user, today, onChange
     if (updated) { onChange(updated); setAskPart(false); setPartAmount(''); }
   }
 
+  const [waiving, setWaiving] = useState(false);
+  const [waive, setWaive] = useState({ amount: '', reason: '' });
+  async function addWaiver(e) {
+    e.preventDefault();
+    const updated = await run(() => staffApi(`${base}/waivers`, { method: 'POST', body: { amount: Number(waive.amount), reason: waive.reason } }));
+    if (updated) { onChange(updated); setWaiving(false); setWaive({ amount: '', reason: '' }); }
+  }
+  async function removeWaiver(w) {
+    const updated = await run(() => staffApi(`${base}/waivers/${w._id}`, { method: 'DELETE' }));
+    if (updated) onChange(updated);
+  }
+
   async function removePayment(p) {
     const updated = await run(() => staffApi(`${base}/payments/${p._id}`, { method: 'DELETE' }));
     if (updated) onChange(updated);
@@ -135,6 +147,23 @@ export default function VisitCard({ visit, kind = 'visit', user, today, onChange
             </ul>
           )}
         </dd>
+        {!onlyPaymentsOn && v.waivers?.length > 0 && (
+          <>
+            <dt>Waived</dt>
+            <dd>
+              <ul className="pay-list">
+                {v.waivers.map((w) => (
+                  <li key={w._id}>
+                    {fmt(w.amount, v.currency)} <span className="muted small">· {w.reason} · {w.createdBy?.name || 'staff'}, {w.day}</span>
+                    {can(user, 'waivers.give') && (
+                      <button type="button" className="link-btn" onClick={() => removeWaiver(w)} aria-label="Remove this waiver">Remove</button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </>
+        )}
       </dl>
 
       {error && <p className="error" role="alert">{error}</p>}
@@ -147,6 +176,9 @@ export default function VisitCard({ visit, kind = 'visit', user, today, onChange
         <div className="admin-actions staff-actions">
           {can(user, 'payments.record') && booking !== 'cancelled' && m.patientOwes > 0 && !paying && (
             <button className="btn btn-ghost" onClick={() => setPaying(true)}>{booking === 'booked' ? 'Take a deposit' : 'Record a payment'}</button>
+          )}
+          {can(user, 'waivers.give') && booking !== 'cancelled' && m.patientOwes > 0 && !waiving && (
+            <button className="btn btn-ghost" onClick={() => { setWaiving(true); setWaive({ amount: String(m.patientOwes), reason: '' }); }}>Waive</button>
           )}
           {booking === 'booked' && can(user, 'surgery.open') && !resched && !confirmCancel && (
             <>
@@ -190,6 +222,24 @@ export default function VisitCard({ visit, kind = 'visit', user, today, onChange
           </label>
           <button className="btn btn-primary">Save</button>
           <button type="button" className="btn btn-ghost" onClick={() => setResched(false)}>Cancel</button>
+        </form>
+      )}
+
+      {waiving && (
+        <form className="inline-form" onSubmit={addWaiver}>
+          <label className="field">
+            <span>Amount to waive ({v.currency})</span>
+            <input type="number" inputMode="decimal" min="0.01" step="0.01" max={m.patientOwes} value={waive.amount}
+              onChange={(e) => setWaive((s) => ({ ...s, amount: e.target.value }))} required autoFocus />
+          </label>
+          <label className="field">
+            <span>Reason</span>
+            <input value={waive.reason} maxLength={200} placeholder="e.g. hardship, staff family"
+              onChange={(e) => setWaive((s) => ({ ...s, reason: e.target.value }))} required />
+          </label>
+          <button className="btn btn-primary">Waive</button>
+          <button type="button" className="btn btn-ghost" onClick={() => setWaiving(false)}>Cancel</button>
+          <p className="muted small full">The patient owes {fmt(m.patientOwes, v.currency)}. A waiver lowers what they owe and is not counted as money in.</p>
         </form>
       )}
 

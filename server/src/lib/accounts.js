@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import Patient from '../models/Patient.js';
 import { CURRENCIES, PAY_METHODS, CLAIM_STATUSES, money, round2 } from './money.js';
 
-export { accountMoney } from './money.js';
+export { accountMoney, overCovered } from './money.js';
 import { accountMoney } from './money.js';
 
 // ---- Schema pieces ----
@@ -15,6 +15,18 @@ export const paymentSchema = new mongoose.Schema(
     method: { type: String, enum: PAY_METHODS, required: true },
     amount: { ...money, required: true },
     note: { type: String, trim: true, maxlength: 200 },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  },
+  { timestamps: true }
+);
+
+// Part or all of the patient's share that the clinic agreed not to collect.
+// It lowers what they owe but is never counted as money in.
+export const waiverSchema = new mongoose.Schema(
+  {
+    day: { type: String, required: true },
+    amount: { ...money, required: true },
+    reason: { type: String, required: true, trim: true, maxlength: 200 },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true }
@@ -42,6 +54,7 @@ export function accountSchema(fields) {
       fee: { ...money, required: true },
       medicalAid: medicalAidFields,
       payments: [paymentSchema],
+      waivers: [waiverSchema],
       patientOwes: { ...money, default: 0 },
       aidOutstanding: { ...money, default: 0 },
       createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
@@ -49,6 +62,7 @@ export function accountSchema(fields) {
     { timestamps: true }
   );
   schema.index({ 'payments.day': 1 });
+  schema.index({ 'waivers.day': 1 });
   schema.index({ 'medicalAid.receivedDay': 1 });
   schema.index({ patientOwes: 1, aidOutstanding: 1 });
   schema.pre('validate', function updateBalances() {
@@ -70,6 +84,7 @@ export function present(doc) {
     ...o,
     createdBy: staffName(o.createdBy),
     payments: (o.payments || []).map((p) => ({ ...p, createdBy: staffName(p.createdBy) })),
+    waivers: (o.waivers || []).map((w) => ({ ...w, createdBy: staffName(w.createdBy) })),
     money: accountMoney(o),
   };
 }
@@ -77,7 +92,8 @@ export function present(doc) {
 export const populateAccount = (q) => q
   .populate('patient', 'name fileNumber phone medicalAidName medicalAidNumber medicalAidSuffix')
   .populate('createdBy', 'name')
-  .populate('payments.createdBy', 'name');
+  .populate('payments.createdBy', 'name')
+  .populate('waivers.createdBy', 'name');
 
 export function readMedicalAid(body, existing = {}) {
   const aid = { ...existing };

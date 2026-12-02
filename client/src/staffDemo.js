@@ -2,11 +2,11 @@
 // sample data, so it can be tried without a server or database.
 // Used only by `npm run build:staff-demo`. It follows the same rules as the
 // server routes and shares the money, permission and report maths with them.
-import { CURRENCIES, PAY_METHODS, CLAIM_STATUSES, isDay, round2, zeroTotals, accountMoney } from '../../server/src/lib/money.js';
+import { CURRENCIES, PAY_METHODS, CLAIM_STATUSES, isDay, round2, zeroTotals, accountMoney, overCovered } from '../../server/src/lib/money.js';
 import { permissionsFor, can, canChange, dayOf, ROLES } from '../../server/src/lib/permissions.js';
 import { computeReport, computeOwing, shift, daysIn } from '../../server/src/lib/reportMath.js';
 
-const STORE = 'ent-staff-preview-v2';
+const STORE = 'ent-staff-preview-v3';
 const VISIT_REASONS = ['consultation', 'review', 'procedure', 'other'];
 const EXPENSE_KINDS = ['expense', 'drawing', 'salary'];
 const EXPENSE_CATEGORIES = ['rent', 'utilities', 'supplies', 'equipment', 'maintenance', 'transport', 'fees', 'other'];
@@ -74,7 +74,7 @@ function seed() {
   const choose = (list) => list[Math.floor(rand() * list.length)];
 
   const account = (fields) => ({
-    _id: newId(), payments: [], medicalAid: { claimAmount: 0, status: 'not_claimed', amountReceived: 0 }, ...fields,
+    _id: newId(), payments: [], waivers: [], medicalAid: { claimAmount: 0, status: 'not_claimed', amountReceived: 0 }, ...fields,
   });
   const pay = (day, method, amount, by) => ({ _id: newId(), day, method, amount: round2(amount), createdBy: by._id, createdAt: at(day, 10) });
   const aidFor = (p, claimAmount, status, receivedDay, amountReceived) => ({
@@ -128,6 +128,7 @@ function seed() {
       surgeon: 'Dr Bara', authNumber: 'FM-77120', currency: 'USD', fee: 1800,
       medicalAid: aidFor(P.Farai, 1400, 'paid', shift(t, -50)),
       payments: [pay(shift(t, -80), 'bank', 150, reception), pay(shift(t, -40), 'cash', 100, reception)],
+      waivers: [{ _id: newId(), day: shift(t, -3), amount: 50, reason: 'Long-standing patient, hardship', createdBy: manager._id, createdAt: at(shift(t, -3), 12) }],
       createdBy: doctor._id, createdAt: at(shift(t, -82)),
     }),
     account({
@@ -244,6 +245,7 @@ function present(doc) {
     patient: patientView(o.patient),
     createdBy: staffName(o.createdBy),
     payments: o.payments.map((p) => ({ ...p, createdBy: staffName(p.createdBy) })),
+    waivers: (o.waivers || []).map((w) => ({ ...w, createdBy: staffName(w.createdBy) })),
     money: accountMoney(o),
   };
 }
@@ -320,6 +322,10 @@ function register(user, q) {
     patientOwes[v.currency] = round2(patientOwes[v.currency] + v.money.patientOwes);
     aidOutstanding[v.currency] = round2(aidOutstanding[v.currency] + v.money.aidOutstanding);
   }
+  const waived = zeroTotals();
+  for (const d of [...db.visits, ...db.surgeries]) {
+    for (const w of d.waivers || []) if (w.day === day) waived[d.currency] = round2(waived[d.currency] + w.amount);
+  }
   const moneyOut = Object.fromEntries(EXPENSE_KINDS.map((k) => [k, zeroTotals()]));
   for (const e of expenses) moneyOut[e.kind][e.currency] = round2(moneyOut[e.kind][e.currency] + e.amount);
   if (!can(user, 'salaries.manage')) delete moneyOut.salary;
@@ -335,7 +341,7 @@ function register(user, q) {
     totals: {
       seen: visits.length,
       newPatients: visits.filter((v) => v.isNewPatient).length,
-      billed, moneyIn, totalIn, patientOwes, aidOutstanding,
+      billed, moneyIn, totalIn, patientOwes, aidOutstanding, waived,
       ...(can(user, 'expenses.view') && { moneyOut }),
     },
   };
@@ -382,8 +388,7 @@ function correctAccount(user, doc, b, textFields) {
   const problem = checkAccountMoney(next);
   if (problem) fail(problem);
   const trial = { ...doc, ...pick(b, textFields), currency: next.currency, fee: next.fee, medicalAid: next.medicalAid };
-  const m = accountMoney(trial);
-  if (m.patientPaid > m.patientShare) fail('The patient has already paid more than that');
+  if (overCovered(accountMoney(trial))) fail("The patient's payments and waivers already come to more than that");
   Object.assign(doc, trial);
   updateBalances(doc);
   return present(doc);
@@ -453,8 +458,9 @@ function claim(doc, b) {
   const day = b.day || today();
   if (!isDay(day) || day > today()) fail('Pick a valid date');
   const nextAid = { ...aid, status, amountReceived: received, receivedDay: received > 0 ? day : undefined };
-  const m = accountMoney({ ...doc, medicalAid: nextAid });
-  if (m.patientPaid > m.patientShare) fail('The patient has paid more than their share would be. Remove a patient payment first');
+  if (overCovered(accountMoney({ ...doc, medicalAid: nextAid }))) {
+    fail("The patient's payments and waivers would be more than their share. Remove a payment or waiver first");
+  }
   doc.medicalAid = nextAid;
   updateBalances(doc);
   return present(doc);
@@ -492,6 +498,8 @@ function buildReport(from, to, finance) {
     surgeryAid: plain(db.surgeries.filter((v) => inRange(v.medicalAid?.receivedDay))),
     surgeries: db.surgeries.filter((s) => inRange(s.day)).map((s) => ({ ...clone(s), patient: patientView(s.patient) })),
     expenses: finance ? plain(db.expenses.filter((e) => inRange(e.day))) : [],
+    visitWaivers: db.visits.filter((v) => (v.waivers || []).some((w) => inRange(w.day))).map((v) => ({ ...clone(v), patient: patientView(v.patient) })),
+    surgeryWaivers: db.surgeries.filter((v) => (v.waivers || []).some((w) => inRange(w.day))).map((v) => ({ ...clone(v), patient: patientView(v.patient) })),
   });
 }
 
@@ -511,7 +519,7 @@ function reports(user, q) {
     previous: {
       from: previous.from, to: previous.to,
       visits: previous.patients.visits, newPatients: previous.patients.newPatients,
-      surgeries: previous.surgeries.done, totalIn: previous.totalIn,
+      surgeries: previous.surgeries.done, totalIn: previous.totalIn, waived: previous.waived,
       ...(finance && { profit: previous.profit }),
     },
     owingNow: {
@@ -656,7 +664,7 @@ function handle(method, path, q, b, token) {
   if (path === '/owing') { need('owing.view'); return owingList(); }
   if (path === '/reports') { need('reports.view'); return reports(user, q); }
 
-  if ((m = path.match(/^\/(visits|surgeries)\/(\w+)(?:\/(claim|payments|booking))?(?:\/(\w+))?$/))) {
+  if ((m = path.match(/^\/(visits|surgeries)\/(\w+)(?:\/(claim|payments|booking|waivers))?(?:\/(\w+))?$/))) {
     const [, kind, id, action, pid] = m;
     const list = kind === 'visits' ? db.visits : db.surgeries;
     const doc = list.find((x) => x._id === id);
@@ -673,6 +681,26 @@ function handle(method, path, q, b, token) {
       return present(doc);
     }
     if (action === 'booking') { need('surgery.open'); return booking(user, doc, b); }
+    if (action === 'waivers' && method === 'POST') {
+      need('waivers.give');
+      if (doc.status === 'cancelled') fail('This booking is cancelled');
+      const amount = round2(b.amount);
+      const reason = String(b.reason || '').trim();
+      if (!(amount > 0)) fail('Enter the amount to waive');
+      if (!reason) fail('Say why it is being waived');
+      const owes = accountMoney(doc).patientOwes;
+      if (amount > owes) fail(`That's more than the patient owes (${owes} ${doc.currency})`);
+      (doc.waivers ||= []).push({ _id: newId(), day: today(), amount, reason, createdBy: user._id, createdAt: new Date().toISOString() });
+      updateBalances(doc);
+      return present(doc);
+    }
+    if (action === 'waivers' && method === 'DELETE') {
+      need('waivers.give');
+      if (!(doc.waivers || []).some((w) => w._id === pid)) fail('Waiver not found', 404);
+      doc.waivers = doc.waivers.filter((w) => w._id !== pid);
+      updateBalances(doc);
+      return present(doc);
+    }
     if (!action && method === 'PATCH') {
       need(kind === 'visits' ? 'visits.record' : 'surgery.open');
       if (kind === 'visits' && b.reason !== undefined && !VISIT_REASONS.includes(b.reason)) fail('Pick a reason for the visit');

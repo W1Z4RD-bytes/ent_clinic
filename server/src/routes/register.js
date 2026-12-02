@@ -6,7 +6,7 @@ import Surgery from '../models/Surgery.js';
 import Expense, { EXPENSE_KINDS, EXPENSE_CATEGORIES } from '../models/Expense.js';
 import { requireStaff } from '../middleware/auth.js';
 import { can, canChange, dayOf } from '../lib/permissions.js';
-import { CURRENCIES, PAY_METHODS, isDay, round2, zeroTotals } from '../lib/money.js';
+import { CURRENCIES, PAY_METHODS, isDay, round2, zeroTotals, overCovered } from '../lib/money.js';
 import {
   accountMoney, present, populateAccount, readMedicalAid, checkAccountMoney, resolvePatient, isHttpError,
   staffName, PATIENT_FIELDS, pick,
@@ -60,7 +60,7 @@ router.get('/register', requireStaff('register.view'), wrap(async (req, res) => 
   if (!isDay(day)) return bad(res, 'Pick a valid date');
   const user = req.user;
 
-  const [visits, laterPayments, aidReceipts, surgeryPayments, surgeryAid, expenses] = await Promise.all([
+  const [visits, laterPayments, aidReceipts, surgeryPayments, surgeryAid, expenses, visitWaivers, surgeryWaivers] = await Promise.all([
     populateVisit(Visit.find({ day })).sort({ createdAt: 1 }),
     populateVisit(Visit.find({ day: { $ne: day }, 'payments.day': day })),
     populateVisit(Visit.find({ 'medicalAid.receivedDay': day })),
@@ -70,7 +70,15 @@ router.get('/register', requireStaff('register.view'), wrap(async (req, res) => 
       ? Expense.find({ day, ...(!can(user, 'salaries.manage') && { kind: { $ne: 'salary' } }) })
         .populate('createdBy', 'name').sort({ createdAt: 1 })
       : [],
+    Visit.find({ 'waivers.day': day }).lean(),
+    Surgery.find({ 'waivers.day': day }).lean(),
   ]);
+
+  // Waived on this day: lowers what patients owe, never counted as money in.
+  const waived = zeroTotals();
+  for (const d of [...visitWaivers, ...surgeryWaivers]) {
+    for (const w of d.waivers) if (w.day === day) waived[d.currency] = round2(waived[d.currency] + w.amount);
+  }
 
   // Money in on this day, by method and currency
   const moneyIn = Object.fromEntries([...PAY_METHODS, 'medical_aid'].map((m) => [m, zeroTotals()]));
@@ -120,6 +128,7 @@ router.get('/register', requireStaff('register.view'), wrap(async (req, res) => 
       totalIn,
       patientOwes,
       aidOutstanding,
+      waived,
       ...(canMoney && { moneyOut }),
     },
   });
@@ -186,7 +195,7 @@ router.patch('/visits/:id', requireStaff('visits.record'), wrap(async (req, res)
   if (problem) return bad(res, problem);
   Object.assign(v, pick(b, ['reason', 'notes']), { currency: next.currency, fee: next.fee });
   v.medicalAid = next.medicalAid;
-  if (accountMoney(v).patientPaid > accountMoney(v).patientShare) return bad(res, "The patient has already paid more than that");
+  if (overCovered(accountMoney(v))) return bad(res, "The patient's payments and waivers already come to more than that");
   await v.save();
   res.json(present(await populateVisit(Visit.findById(v._id))));
 }));

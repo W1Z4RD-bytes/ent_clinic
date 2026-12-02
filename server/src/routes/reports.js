@@ -18,7 +18,7 @@ const inRange = (from, to) => ({ $gte: from, $lte: to });
 
 export async function buildReport(from, to, { finance }) {
   const range = inRange(from, to);
-  const [visits, visitPays, surgeryPays, visitAid, surgeryAid, surgeries, expenses] = await Promise.all([
+  const [visits, visitPays, surgeryPays, visitAid, surgeryAid, surgeries, expenses, visitWaivers, surgeryWaivers] = await Promise.all([
     Visit.find({ day: range }).lean(),
     Visit.find({ 'payments.day': range }).lean(),
     Surgery.find({ 'payments.day': range }).lean(),
@@ -26,9 +26,11 @@ export async function buildReport(from, to, { finance }) {
     Surgery.find({ 'medicalAid.receivedDay': range }).lean(),
     Surgery.find({ day: range }).populate('patient', 'name').lean(),
     finance ? Expense.find({ day: range }).lean() : [],
+    Visit.find({ 'waivers.day': range }).populate('patient', 'name').lean(),
+    Surgery.find({ 'waivers.day': range }).populate('patient', 'name').lean(),
   ]);
 
-  return computeReport({ from, to, finance, visits, visitPays, surgeryPays, visitAid, surgeryAid, surgeries, expenses });
+  return computeReport({ from, to, finance, visits, visitPays, surgeryPays, visitAid, surgeryAid, surgeries, expenses, visitWaivers, surgeryWaivers });
 }
 
 // GET /reports?from=YYYY-MM-DD&to=YYYY-MM-DD
@@ -50,7 +52,7 @@ router.get('/reports', requireStaff('reports.view'), wrap(async (req, res) => {
     previous: {
       from: previous.from, to: previous.to,
       visits: previous.patients.visits, newPatients: previous.patients.newPatients,
-      surgeries: previous.surgeries.done, totalIn: previous.totalIn,
+      surgeries: previous.surgeries.done, totalIn: previous.totalIn, waived: previous.waived,
       ...(finance && { profit: previous.profit }),
     },
     owingNow: {

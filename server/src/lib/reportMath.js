@@ -7,7 +7,10 @@ const add = (totals, currency, amount) => { totals[currency] = round2(totals[cur
 export const shift = (day, by) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + by); return d.toISOString().slice(0, 10); };
 export const daysIn = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000) + 1;
 
-export function computeReport({ from, to, finance, visits, visitPays, surgeryPays, visitAid, surgeryAid, surgeries, expenses }) {
+export function computeReport({
+  from, to, finance, visits, visitPays, surgeryPays, visitAid, surgeryAid, surgeries, expenses,
+  visitWaivers = [], surgeryWaivers = [],
+}) {
   // ---- Patients ----
   const perDay = Object.fromEntries(Array.from({ length: daysIn(from, to) }, (_, i) => [shift(from, i), 0]));
   const byReason = {};
@@ -33,6 +36,23 @@ export function computeReport({ from, to, finance, visits, visitPays, surgeryPay
   for (const doc of surgeryAid) add(fromSurgeries, doc.currency, doc.medicalAid.amountReceived);
   const totalIn = zeroTotals();
   for (const byCur of Object.values(moneyIn)) for (const c of CURRENCIES) add(totalIn, c, byCur[c]);
+
+  // ---- Waived in the period (by the day it was agreed; not money in) ----
+  const waived = zeroTotals();
+  const waivedList = [];
+  for (const [kind, docs] of [['visit', visitWaivers], ['surgery', surgeryWaivers]]) {
+    for (const doc of docs) {
+      for (const w of doc.waivers || []) {
+        if (w.day < from || w.day > to) continue;
+        add(waived, doc.currency, w.amount);
+        waivedList.push({
+          day: w.day, kind, patient: doc.patient?.name, what: kind === 'surgery' ? doc.procedure : doc.reason,
+          amount: w.amount, currency: doc.currency, reason: w.reason,
+        });
+      }
+    }
+  }
+  waivedList.sort((a, b) => a.day.localeCompare(b.day));
 
   // ---- Billed in the period (visits seen + surgeries done) ----
   const done = surgeries.filter((s) => (s.status || 'done') === 'done');
@@ -73,7 +93,7 @@ export function computeReport({ from, to, finance, visits, visitPays, surgeryPay
       cancelled: surgeries.filter((s) => s.status === 'cancelled').length,
       list: surgeryList,
     },
-    moneyIn, totalIn, fromSurgeries, billed,
+    moneyIn, totalIn, fromSurgeries, billed, waived, waivedList,
     medicalAids: Object.values(aids).sort((a, b) => b.claimed - a.claimed),
   };
 

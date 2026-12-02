@@ -155,8 +155,22 @@ export default function Reports() {
                   <tr className="total"><td>Total in</td><CurrencyCells totals={data.totalIn} /></tr>
                   <tr><td className="muted">of which surgeries</td><CurrencyCells totals={data.fromSurgeries} /></tr>
                   <tr><td className="muted">Billed this period</td><CurrencyCells totals={data.billed} /></tr>
+                  {data.waived && <tr><td className="muted">Waived (not collected)</td><CurrencyCells totals={data.waived} /></tr>}
                 </tbody>
               </table>
+              {data.waivedList?.length > 0 && (
+                <>
+                  <h4>Waived this period</h4>
+                  <ul className="plain-list small">
+                    {data.waivedList.map((w, i) => (
+                      <li key={i}>
+                        {w.day} · <strong>{w.patient || 'Patient'}</strong> ({w.kind === 'surgery' ? w.what : VISIT_REASONS[w.what]?.toLowerCase() || 'visit'}):{' '}
+                        {fmt(w.amount, w.currency)} · {w.reason}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </section>
           </div>
 

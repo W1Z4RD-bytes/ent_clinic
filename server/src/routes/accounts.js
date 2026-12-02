@@ -4,7 +4,7 @@ import Visit from '../models/Visit.js';
 import Surgery from '../models/Surgery.js';
 import { requireStaff } from '../middleware/auth.js';
 import { canChange, dayOf } from '../lib/permissions.js';
-import { PAY_METHODS, CLAIM_STATUSES, isDay, round2 } from '../lib/money.js';
+import { PAY_METHODS, CLAIM_STATUSES, isDay, round2, overCovered } from '../lib/money.js';
 import { accountMoney, present, populateAccount } from '../lib/accounts.js';
 import { computeOwing } from '../lib/reportMath.js';
 
@@ -49,9 +49,8 @@ router.patch('/:kind(visits|surgeries)/:id/claim', requireStaff('payments.record
   aid.status = status;
   aid.amountReceived = received;
   aid.receivedDay = received > 0 ? day : undefined;
-  const m = accountMoney(doc);
-  if (m.patientPaid > m.patientShare) {
-    return bad(res, 'The patient has paid more than their share would be. Remove a patient payment first');
+  if (overCovered(accountMoney(doc))) {
+    return bad(res, "The patient's payments and waivers would be more than their share. Remove a payment or waiver first");
   }
   await doc.save();
   await reply(req, res, doc);
@@ -81,6 +80,32 @@ router.delete('/:kind(visits|surgeries)/:id/payments/:pid', requireStaff('paymen
   if (!p) return bad(res, 'Payment not found', 404);
   if (!canChange(req.user, p, today())) return bad(res, 'Only a manager can remove this now', 403);
   p.deleteOne();
+  await doc.save();
+  await reply(req, res, doc);
+}));
+
+// Waive all or part of what the patient still owes (managers only).
+router.post('/:kind(visits|surgeries)/:id/waivers', requireStaff('waivers.give'), wrap(async (req, res) => {
+  const doc = await findAccount(req, res);
+  if (!doc) return;
+  if (doc.status === 'cancelled') return bad(res, 'This booking is cancelled');
+  const amount = round2(req.body?.amount);
+  const reason = String(req.body?.reason || '').trim();
+  if (!(amount > 0)) return bad(res, 'Enter the amount to waive');
+  if (!reason) return bad(res, 'Say why it is being waived');
+  const owes = accountMoney(doc).patientOwes;
+  if (amount > owes) return bad(res, `That's more than the patient owes (${owes} ${doc.currency})`);
+  doc.waivers.push({ day: today(), amount, reason, createdBy: req.user._id });
+  await doc.save();
+  await reply(req, res, doc, 201);
+}));
+
+router.delete('/:kind(visits|surgeries)/:id/waivers/:wid', requireStaff('waivers.give'), wrap(async (req, res) => {
+  const doc = await findAccount(req, res);
+  if (!doc) return;
+  const w = doc.waivers.id(req.params.wid);
+  if (!w) return bad(res, 'Waiver not found', 404);
+  w.deleteOne();
   await doc.save();
   await reply(req, res, doc);
 }));
