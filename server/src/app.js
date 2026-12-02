@@ -6,10 +6,17 @@ import cors from 'cors';
 import helmet from 'helmet';
 import contentRoutes from './routes/content.js';
 import requestRoutes from './routes/requests.js';
-import requireAdmin from './middleware/requireAdmin.js';
+import authRoutes from './routes/auth.js';
+import userRoutes from './routes/users.js';
+import registerRoutes from './routes/register.js';
+import accountRoutes from './routes/accounts.js';
+import surgeryRoutes from './routes/surgeries.js';
+import reportRoutes from './routes/reports.js';
 
 export function createApp() {
   const app = express();
+  // Render (and most hosts) sit behind one proxy; this gives the real visitor address for sign-in limits.
+  app.set('trust proxy', 1);
   const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((s) => s.trim());
 
   app.use(
@@ -28,7 +35,12 @@ export function createApp() {
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
-  app.get('/api/admin/check', requireAdmin, (req, res) => res.json({ ok: true }));
+  app.use('/api', authRoutes);
+  app.use('/api', userRoutes);
+  app.use('/api', registerRoutes);
+  app.use('/api', accountRoutes);
+  app.use('/api', surgeryRoutes);
+  app.use('/api', reportRoutes);
   app.use('/api', contentRoutes);
   app.use('/api', requestRoutes);
 

@@ -28,11 +28,26 @@ SMTP host, port (usually 587), username and password. If that's not possible, a 
 5. Load the content once: open the service → **Shell** → run `npm run seed --prefix server`.
    (Only do this once. Running it again resets services, team, articles and clinic details to the defaults in `server/src/data/seedData.js`.)
 
-## 4. Staff page
+## 4. Staff page and clinic records
 
-- Go to `/admin` on the site (e.g. `ent-clinic.onrender.com/admin`).
-- The password is the `ADMIN_KEY` value in Render → your service → **Environment** (Render generated it). Share it only with staff.
-- Each request can be marked New → Contacted → Booked → Closed.
+1. Go to `/admin` on the site (e.g. `ent-clinic.onrender.com/admin`).
+2. The first time, it asks for the **setup key**. That's the `ADMIN_KEY` value in Render → your service → **Environment** (Render generated it). Use it to create the first manager account with your own username and password.
+3. Go to **Staff accounts** and add each receptionist and doctor with a temporary password. They pick their own password when they first sign in.
+4. Keep the setup key private. After the first manager exists, it can't be used to sign in to the staff page.
+
+Before relying on it, do one practice day:
+
+- [ ] Reception records three or four test visits (cash, EcoCash, medical aid with a copayment) and one expense.
+- [ ] A doctor books a test procedure, takes a deposit and marks it done; reception records a part payment.
+- [ ] Check **Who owes** and the **Day register** totals match what you expect, then check **Reports** for the week.
+- [ ] A manager removes the test entries (managers can remove any entry), or leaves them and notes the dates.
+- [ ] Sign in as the receptionist and confirm salaries and reports are not visible.
+
+**Back-ups (important now that the site holds patient and money records).** The free Atlas M0 plan does not take automatic back-ups. Either move to a paid Atlas tier with back-ups switched on, or at least once a week export the data (Atlas → your cluster → **…** → **Download** / or `mongodump` with the connection string) and keep the copy somewhere safe.
+
+**Who can see what.** Receptionists record visits, payments, bookings and expenses, and see who owes; they never see salaries or reports. Doctors see the register, surgeries, who owes and reports without money out. Managers see everything. Day boundaries use Harare time (set `CLINIC_TZ` in Render only if that ever needs to change).
+
+Each website request can still be marked New → Contacted → Booked → Closed under **Website requests**.
 
 ## 5. Your domain
 

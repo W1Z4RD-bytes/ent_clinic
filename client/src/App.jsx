@@ -1,4 +1,6 @@
 import { Routes, Route, useLocation } from 'react-router-dom';
+import { IS_STAFF_DEMO } from './api.js';
+import PreviewNotice from './pages/admin/PreviewNotice.jsx';
 import { useEffect } from 'react';
 import { SettingsProvider } from './SettingsContext.jsx';
 import Header from './components/Header.jsx';
@@ -24,10 +26,14 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  // The staff side has its own header (logo and staff sections) and no
+  // public footer or WhatsApp button.
+  const staff = useLocation().pathname.startsWith('/admin');
   return (
     <SettingsProvider>
       <ScrollToTop />
-      <Header />
+      {IS_STAFF_DEMO && <PreviewNotice />}
+      {!staff && <Header />}
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -42,8 +48,8 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
-      <Footer />
-      <WhatsAppButton />
+      {!staff && <Footer />}
+      {!staff && <WhatsAppButton />}
     </SettingsProvider>
   );
 }
