@@ -339,3 +339,10 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-co
   .staff-header .brand-text strong { font-size: 0.9rem; }
 }
 @media print { .staff-header { display: none !important; } }
+
+/* ---- Staff preview (sample data build only) ---- */
+.preview-notice { background: var(--sand-soft); border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.preview-notice .container { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.preview-accounts { margin: 0.5rem 0 1rem; }
+.preview-accounts .chip { text-align: left; }
+@media print { .preview-notice { display: none; } }

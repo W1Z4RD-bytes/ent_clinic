@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import FormField from '../../components/FormField.jsx';
-import { api } from '../../api.js';
+import { api, IS_STAFF_DEMO } from '../../api.js';
+import { PreviewAccounts } from './PreviewNotice.jsx';
 
 // Sign-in form. When there are no accounts yet, it becomes the one-time setup
 // form that creates the first manager (needs the ADMIN_KEY from the server).
@@ -38,6 +39,9 @@ export default function SignIn({ needsSetup, onSignedIn }) {
               ? "There are no staff accounts yet. Create the first manager account. You'll need the setup key (ADMIN_KEY in the server settings)."
               : 'Sign in with the username and password your manager gave you.'}
           </p>
+          {IS_STAFF_DEMO && !needsSetup && (
+            <PreviewAccounts onPick={(username, password) => setForm((f) => ({ ...f, username, password }))} />
+          )}
           <form onSubmit={submit} className="form">
             {needsSetup && (
               <>

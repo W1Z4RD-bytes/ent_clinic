@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { staffApi } from './session.js';
+import { IS_STAFF_DEMO } from '../../api.js';
 import { CURRENCIES, PAY_METHODS, VISIT_REASONS, EXPENSE_CATEGORIES, fmt, todayHarare, shiftDay } from './money.js';
 
 // Weekly (Monday to Sunday) or monthly report, printable or saved as PDF.
@@ -74,7 +75,7 @@ export default function Reports() {
           <button className="chip" onClick={() => move(-1)} aria-label="Previous period">‹ Previous</button>
           <button className="chip" onClick={() => move(1)} disabled={to >= today} aria-label="Next period">Next ›</button>
           {!isCurrent && <button className="chip" onClick={() => setAnchor(today)}>This {mode}</button>}
-          <button className="btn btn-primary" onClick={() => window.print()} disabled={!data}>Print or save as PDF</button>
+          {!IS_STAFF_DEMO && <button className="btn btn-primary" onClick={() => window.print()} disabled={!data}>Print or save as PDF</button>}
         </div>
       </div>
 

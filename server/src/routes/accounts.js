@@ -4,8 +4,9 @@ import Visit from '../models/Visit.js';
 import Surgery from '../models/Surgery.js';
 import { requireStaff } from '../middleware/auth.js';
 import { canChange, dayOf } from '../lib/permissions.js';
-import { CURRENCIES, PAY_METHODS, CLAIM_STATUSES, isDay, round2, zeroTotals } from '../lib/money.js';
+import { PAY_METHODS, CLAIM_STATUSES, isDay, round2 } from '../lib/money.js';
 import { accountMoney, present, populateAccount } from '../lib/accounts.js';
+import { computeOwing } from '../lib/reportMath.js';
 
 // Payments and medical aid claim progress, the same for visits and surgery
 // accounts. Plus the "who owes" list across both.
@@ -86,35 +87,17 @@ router.delete('/:kind(visits|surgeries)/:id/payments/:pid', requireStaff('paymen
 
 // ---- Who owes ----
 // Every visit or surgery account where the patient or the medical aid still
-// owes money, oldest first, with totals by age (0-30, 31-60, over 60 days).
-export const AGE_BUCKETS = [['0-30', 30], ['31-60', 60], ['60+', Infinity]];
-const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
-export const bucketFor = (age) => AGE_BUCKETS.find(([, max]) => age <= max)[0];
-
+// owes money, oldest first, with totals by age (see computeOwing).
 export async function owingList(asOf = today()) {
   const open = { $or: [{ patientOwes: { $gt: 0 } }, { aidOutstanding: { $gt: 0 } }] };
   const [visits, surgeries] = await Promise.all([
     populateAccount(Visit.find(open)),
     populateAccount(Surgery.find(open)),
   ]);
-  const rows = [
+  return computeOwing([
     ...visits.map((d) => ({ kind: 'visit', ...present(d) })),
     ...surgeries.map((d) => ({ kind: 'surgery', ...present(d) })),
-  ].map((r) => {
-    const ageDays = Math.max(0, daysBetween(r.day, asOf));
-    return { ...r, ageDays, ageBucket: bucketFor(ageDays) };
-  }).sort((a, b) => a.day.localeCompare(b.day));
-
-  const empty = () => Object.fromEntries(AGE_BUCKETS.map(([b]) => [b, zeroTotals()]));
-  const totals = { patients: empty(), medicalAid: empty(), patientsAll: zeroTotals(), medicalAidAll: zeroTotals() };
-  for (const r of rows) {
-    const c = r.currency;
-    totals.patients[r.ageBucket][c] = round2(totals.patients[r.ageBucket][c] + r.money.patientOwes);
-    totals.medicalAid[r.ageBucket][c] = round2(totals.medicalAid[r.ageBucket][c] + r.money.aidOutstanding);
-    totals.patientsAll[c] = round2(totals.patientsAll[c] + r.money.patientOwes);
-    totals.medicalAidAll[c] = round2(totals.medicalAidAll[c] + r.money.aidOutstanding);
-  }
-  return { asOf, rows, totals, currencies: CURRENCIES };
+  ], asOf);
 }
 
 router.get('/owing', requireStaff('owing.view'), wrap(async (req, res) => {

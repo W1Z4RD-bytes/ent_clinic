@@ -42,7 +42,7 @@ export function canChange(user, doc, today) {
 }
 
 // The clinic's calendar day (Harare time) as YYYY-MM-DD.
-export const CLINIC_TZ = process.env.CLINIC_TZ || 'Africa/Harare';
+export const CLINIC_TZ = globalThis.process?.env?.CLINIC_TZ || 'Africa/Harare';
 export function dayOf(date) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: CLINIC_TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
     .format(new Date(date));

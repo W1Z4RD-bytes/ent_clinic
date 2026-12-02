@@ -4,25 +4,8 @@ import mongoose from 'mongoose';
 import Patient from '../models/Patient.js';
 import { CURRENCIES, PAY_METHODS, CLAIM_STATUSES, money, round2 } from './money.js';
 
-const sum = (list) => round2(list.reduce((t, x) => t + (Number(x.amount) || 0), 0));
-
-// What the patient and the medical aid each still owe.
-export function accountMoney(a) {
-  const aid = a.medicalAid || {};
-  const hasAid = Boolean(aid.name) && aid.claimAmount > 0;
-  const aidCovers = hasAid && aid.status !== 'rejected' ? aid.claimAmount : 0;
-  const patientShare = round2(Math.max(0, (a.fee || 0) - aidCovers));
-  const patientPaid = sum(a.payments || []);
-  const aidOutstanding = !hasAid ? 0
-    : ['not_claimed', 'submitted'].includes(aid.status) ? aid.claimAmount
-      : aid.status === 'part_paid' ? round2(Math.max(0, aid.claimAmount - aid.amountReceived)) : 0;
-  return {
-    patientShare,
-    patientPaid,
-    patientOwes: round2(Math.max(0, patientShare - patientPaid)),
-    aidOutstanding,
-  };
-}
+export { accountMoney } from './money.js';
+import { accountMoney } from './money.js';
 
 // ---- Schema pieces ----
 // Money the patient paid. It counts towards the day it was received.

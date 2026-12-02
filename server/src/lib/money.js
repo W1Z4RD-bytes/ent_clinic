@@ -15,3 +15,24 @@ export const money = {
 
 // { USD: 0, ZiG: 0 }
 export const zeroTotals = () => Object.fromEntries(CURRENCIES.map((c) => [c, 0]));
+
+const sum = (list) => round2(list.reduce((t, x) => t + (Number(x.amount) || 0), 0));
+
+// What the patient and the medical aid each still owe.
+export function accountMoney(a) {
+  const aid = a.medicalAid || {};
+  const hasAid = Boolean(aid.name) && aid.claimAmount > 0;
+  const aidCovers = hasAid && aid.status !== 'rejected' ? aid.claimAmount : 0;
+  const patientShare = round2(Math.max(0, (a.fee || 0) - aidCovers));
+  const patientPaid = sum(a.payments || []);
+  const aidOutstanding = !hasAid ? 0
+    : ['not_claimed', 'submitted'].includes(aid.status) ? aid.claimAmount
+      : aid.status === 'part_paid' ? round2(Math.max(0, aid.claimAmount - aid.amountReceived)) : 0;
+  return {
+    patientShare,
+    patientPaid,
+    patientOwes: round2(Math.max(0, patientShare - patientPaid)),
+    aidOutstanding,
+  };
+}
+
