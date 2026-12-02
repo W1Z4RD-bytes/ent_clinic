@@ -127,7 +127,7 @@ export default function Reports() {
               <h3>Patients per day</h3>
               <table className="money-table per-day">
                 <tbody>
-                  {Object.entries(data.patients.perDay).map(([day, n]) => (
+                  {Object.entries(data.patients.perDay).filter(([day]) => day <= today).map(([day, n]) => (
                     <tr key={day}>
                       <td>{nice(day, mode === 'week' ? { weekday: 'long' } : { weekday: 'short', day: 'numeric' })}</td>
                       <td className="bar-cell"><span className="bar" style={{ width: `${(n / maxDay) * 100}%` }} /></td>
