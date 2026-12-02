@@ -6,7 +6,7 @@ import { CURRENCIES, PAY_METHODS, CLAIM_STATUSES, isDay, round2, zeroTotals, acc
 import { permissionsFor, can, canChange, dayOf, ROLES } from '../../server/src/lib/permissions.js';
 import { computeReport, computeOwing, shift, daysIn } from '../../server/src/lib/reportMath.js';
 
-const STORE = 'ent-staff-preview-v1';
+const STORE = 'ent-staff-preview-v2';
 const VISIT_REASONS = ['consultation', 'review', 'procedure', 'other'];
 const EXPENSE_KINDS = ['expense', 'drawing', 'salary'];
 const EXPENSE_CATEGORIES = ['rent', 'utilities', 'supplies', 'equipment', 'maintenance', 'transport', 'fees', 'other'];
@@ -47,23 +47,23 @@ function seed() {
 
   const aids = ['CIMAS', 'PSMAS', 'First Mutual Health', 'Alliance Health'];
   const people = [
-    ['Tendai Chikore', 'F100', '0772 111 201', 0, '1045522', '00'],
-    ['Nyasha Dube', 'F101', '0773 220 114', 1, '880213', '01'],
-    ['Rudo Mhlanga', 'F102', '0712 334 908', null],
-    ['Farai Ncube', 'F103', '0783 410 552', 2, 'FM55120', '00'],
-    ['Chipo Banda', 'F104', '0774 902 331', 0, '1099841', '02'],
-    ['Tatenda Moyo', 'F105', '0719 556 107', null],
-    ['Kudakwashe Sibanda', 'F106', '0776 381 920', 3, 'AH20931', '00'],
-    ['Rumbidzai Zhou', 'F107', '0771 650 443', 1, '903377', '00'],
-    ['Simba Mutasa', 'F108', '0785 129 664', null],
-    ['Ruvimbo Gumbo', 'F109', '0772 870 215', 0, '1120456', '01'],
-    ['Blessing Marufu', 'F110', '0718 443 019', 2, 'FM61802', '00'],
-    ['Anesu Chiweshe', 'F111', '0777 301 528', null],
-    ['Tafadzwa Nyathi', 'F112', '0784 772 640', 0, '1133702', '00'],
-    ['Memory Hove', 'F113', '0773 905 816', 1, '915540', '03'],
+    ['Tendai Chikore', '0772 111 201', 0, '1045522', '00'],
+    ['Nyasha Dube', '0773 220 114', 1, '880213', '01'],
+    ['Rudo Mhlanga', '0712 334 908', null],
+    ['Farai Ncube', '0783 410 552', 2, 'FM55120', '00'],
+    ['Chipo Banda', '0774 902 331', 0, '1099841', '02'],
+    ['Tatenda Moyo', '0719 556 107', null],
+    ['Kudakwashe Sibanda', '0776 381 920', 3, 'AH20931', '00'],
+    ['Rumbidzai Zhou', '0771 650 443', 1, '903377', '00'],
+    ['Simba Mutasa', '0785 129 664', null],
+    ['Ruvimbo Gumbo', '0772 870 215', 0, '1120456', '01'],
+    ['Blessing Marufu', '0718 443 019', 2, 'FM61802', '00'],
+    ['Anesu Chiweshe', '0777 301 528', null],
+    ['Tafadzwa Nyathi', '0784 772 640', 0, '1133702', '00'],
+    ['Memory Hove', '0773 905 816', 1, '915540', '03'],
   ];
-  const patients = people.map(([name, fileNumber, phone, aid, num, suffix]) => ({
-    _id: newId(), name, fileNumber, phone,
+  const patients = people.map(([name, phone, aid, num, suffix]) => ({
+    _id: newId(), name, phone,
     ...(aid !== null && { medicalAidName: aids[aid], medicalAidNumber: num, medicalAidSuffix: suffix }),
     createdAt: at(shift(t, -60)),
   }));

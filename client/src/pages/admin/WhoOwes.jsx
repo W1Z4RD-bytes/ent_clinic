@@ -29,7 +29,7 @@ export default function WhoOwes({ user }) {
   const needle = q.trim().toLowerCase();
   const rows = data.rows.filter((r) => r.money[field] > 0
     && (currency === 'all' || r.currency === currency)
-    && (!needle || [r.patient?.name, r.patient?.fileNumber, r.patient?.phone, r.medicalAid?.name]
+    && (!needle || [r.patient?.name, r.patient?.phone, r.medicalAid?.name]
       .some((x) => x && x.toLowerCase().includes(needle))));
   const totals = who === 'patients' ? data.totals.patients : data.totals.medicalAid;
   const all = who === 'patients' ? data.totals.patientsAll : data.totals.medicalAidAll;

@@ -72,7 +72,6 @@ export default function VisitCard({ visit, kind = 'visit', user, today, onChange
       <div className="admin-item-head">
         <h3>
           {v.patient?.name || 'Unknown patient'}
-          {v.patient?.fileNumber && <span className="muted small"> · File {v.patient.fileNumber}</span>}
           {v.isNewPatient && <span className="tag-new">New</span>}
         </h3>
         <span className={`pill ${status}`}>

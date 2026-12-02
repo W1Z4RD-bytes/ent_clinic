@@ -4,7 +4,7 @@ import { staffApi } from './session.js';
 
 // Find an existing patient by name, file number or phone, or enter a new one.
 // value: { patient, isNew, newPatient }
-export const EMPTY_PICK = { patient: null, isNew: false, newPatient: { name: '', fileNumber: '', phone: '' } };
+export const EMPTY_PICK = { patient: null, isNew: false, newPatient: { name: '', phone: '' } };
 
 export const pickToBody = (v) => (v.patient ? { patientId: v.patient._id } : { patient: v.newPatient });
 
@@ -26,7 +26,7 @@ export default function PatientPicker({ value, onChange, onChosen }) {
   if (patient) {
     return (
       <p className="chosen">
-        <strong>{patient.name}</strong>{patient.fileNumber && <span className="muted"> · File {patient.fileNumber}</span>}
+        <strong>{patient.name}</strong>
         {' '}<button type="button" className="link-btn" onClick={() => onChange(EMPTY_PICK)}>Change</button>
       </p>
     );
@@ -37,7 +37,6 @@ export default function PatientPicker({ value, onChange, onChosen }) {
       <fieldset className="form-grid">
         <legend>New patient <button type="button" className="link-btn" onClick={() => onChange(EMPTY_PICK)}>Search instead</button></legend>
         <FormField label="Full name" name="np-name" value={newPatient.name} onChange={setNew('name')} required />
-        <FormField label="File number" name="np-file" value={newPatient.fileNumber} onChange={setNew('fileNumber')} />
         <FormField label="Phone" name="np-phone" type="tel" value={newPatient.phone} onChange={setNew('phone')} />
       </fieldset>
     );
@@ -45,7 +44,7 @@ export default function PatientPicker({ value, onChange, onChosen }) {
 
   return (
     <div className="patient-search">
-      <FormField label="Find the patient (name, file number or phone)" name="patient-search" value={query}
+      <FormField label="Find the patient (name or phone)" name="patient-search" value={query}
         onChange={(e) => setQuery(e.target.value)} autoComplete="off" autoFocus />
       {matches.length > 0 && (
         <ul className="match-list">
@@ -53,7 +52,7 @@ export default function PatientPicker({ value, onChange, onChosen }) {
             <li key={p._id}>
               <button type="button" onClick={() => { onChange({ ...EMPTY_PICK, patient: p }); onChosen?.(p); }}>
                 <strong>{p.name}</strong>
-                <span className="muted small">{[p.fileNumber && `File ${p.fileNumber}`, p.phone, p.medicalAidName].filter(Boolean).join(' · ')}</span>
+                <span className="muted small">{[p.phone, p.medicalAidName].filter(Boolean).join(' · ')}</span>
               </button>
             </li>
           ))}
