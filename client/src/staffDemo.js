@@ -585,6 +585,17 @@ function handle(method, path, q, b, token) {
     return { token: t, user: withPermissions(u) };
   }
 
+  // Public website forms: in the preview they land in the staff "Website requests" tab.
+  if (method === 'POST' && (path === '/appointments' || path === '/referrals')) {
+    const fields = path === '/appointments'
+      ? ['name', 'phone', 'email', 'preferredDate', 'reason', 'medicalAid']
+      : ['doctorName', 'practice', 'doctorPhone', 'doctorEmail', 'patientName', 'patientPhone', 'urgency', 'clinicalNotes'];
+    const doc = { _id: newId(), ...pick(b, fields), status: 'new', createdAt: new Date().toISOString() };
+    if (path === '/referrals' && !doc.urgency) doc.urgency = 'routine';
+    db[path.slice(1)].push(doc);
+    return { ok: true, id: doc._id };
+  }
+
   const user = db.sessions[token] && userById(db.sessions[token]);
   if (!user || !user.active) fail('Please sign in', 401);
   const need = (...perms) => { if (!perms.every((p) => can(user, p))) fail("Your account doesn't have access to this", 403); };

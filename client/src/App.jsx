@@ -1,4 +1,6 @@
 import { Routes, Route, useLocation } from 'react-router-dom';
+import { IS_STAFF_DEMO } from './api.js';
+import PreviewNotice from './pages/admin/PreviewNotice.jsx';
 import { useEffect } from 'react';
 import { SettingsProvider } from './SettingsContext.jsx';
 import Header from './components/Header.jsx';
@@ -30,6 +32,7 @@ export default function App() {
   return (
     <SettingsProvider>
       <ScrollToTop />
+      {IS_STAFF_DEMO && <PreviewNotice />}
       {!staff && <Header />}
       <main>
         <Routes>

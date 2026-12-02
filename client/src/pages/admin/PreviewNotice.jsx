@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 
-// Shown only in the staff preview build: explains the sample data, lists the
-// sample sign-ins and lets the viewer start again from fresh sample data.
+// Shown only in the preview build, on both sides: explains the sample data,
+// switches between the patient website and the staff side, and lets the
+// viewer start again from fresh sample data.
 export const PREVIEW_ACCOUNTS = [
   ['takudzwa', 'manager123', 'Manager'],
   ['rita', 'reception123', 'Receptionist'],
@@ -10,6 +12,7 @@ export const PREVIEW_ACCOUNTS = [
 
 export default function PreviewNotice() {
   const [busy, setBusy] = useState(false);
+  const staff = useLocation().pathname.startsWith('/admin');
   async function reset() {
     setBusy(true);
     const { resetStaffDemo } = await import('../../staffDemo.js');
@@ -20,8 +23,12 @@ export default function PreviewNotice() {
   return (
     <div className="preview-notice">
       <div className="container">
-        <span><strong>Preview with made-up patients.</strong> Changes stay in this browser only.</span>
-        <button className="btn btn-ghost btn-sm" onClick={reset} disabled={busy}>Reset sample data</button>
+        <span><strong>Preview with made-up data.</strong> Changes stay in this browser only.</span>
+        <span className="preview-switch" role="group" aria-label="Switch side">
+          <Link to="/" className={`chip ${staff ? '' : 'active'}`} aria-current={staff ? undefined : 'page'}>Patient website</Link>
+          <Link to="/admin" className={`chip ${staff ? 'active' : ''}`} aria-current={staff ? 'page' : undefined}>Staff side</Link>
+          <button className="btn btn-ghost btn-sm" onClick={reset} disabled={busy}>Reset</button>
+        </span>
       </div>
     </div>
   );
